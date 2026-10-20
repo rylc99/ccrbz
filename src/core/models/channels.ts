@@ -50,3 +50,11 @@ const PREFIX_RULES: ReadonlyArray<{ category: ChannelCategory; patterns: RegExp[
     patterns: [/^官方/, /^重大/],
   },
 ];
+
+const FALLBACK_CATEGORY: ChannelCategory = 'other';
+
+/**
+ * Split a normalized title segment into its leading channel token and the
+ * remaining subject. Supports both `2027百度创建：标题` (colon delimiter) and
+ * `2026 抖音动态速览标题` (space-delimited editorial prefix).
+ */
