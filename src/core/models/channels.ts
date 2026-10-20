@@ -58,3 +58,36 @@ const FALLBACK_CATEGORY: ChannelCategory = 'other';
  * remaining subject. Supports both `2027百度创建：标题` (colon delimiter) and
  * `2026 抖音动态速览标题` (space-delimited editorial prefix).
  */
+export function extractChannel(rawTitle: string): { channel: ChannelInfo; subject: string } {
+  const title = rawTitle.trim();
+  const yearMatch = /^(\d{4})\s*/.exec(title);
+  const afterYear = yearMatch ? title.slice(yearMatch[0].length) : title;
+
+  const colonMatch = /^([^：:｜|]{1,24})[：:｜|]\s*(.*)$/.exec(afterYear);
+  if (colonMatch) {
+    const label = colonMatch[1].trim();
+    const category = classifyChannel(label);
+    return {
+      channel: { label, category },
+      subject: colonMatch[2].trim() || label,
+    };
+  }
+
+  // Space-delimited prefixes such as "2026 抖音动态速览..." or "2026 专题科普榜单..."
+  const spaceMatch = /^(\S+)\s+(.*)$/.exec(afterYear);
+  if (spaceMatch) {
+    const label = spaceMatch[1].trim();
+    const category = classifyChannel(label);
+    if (category !== FALLBACK_CATEGORY) {
+      return {
+        channel: { label, category },
+        subject: spaceMatch[2].trim() || label,
+      };
+    }
+  }
+
+  return {
+    channel: { label: '', category: FALLBACK_CATEGORY },
+    subject: afterYear.trim(),
+  };
+}
