@@ -91,3 +91,18 @@ export function extractChannel(rawTitle: string): { channel: ChannelInfo; subjec
     subject: afterYear.trim(),
   };
 }
+
+/**
+ * Map a channel token to a coarse category using ordered prefix rules.
+ * Unknown tokens map to `other`.
+ */
+export function classifyChannel(label: string): ChannelCategory {
+  const normalized = label.trim();
+  if (!normalized) return FALLBACK_CATEGORY;
+  for (const rule of PREFIX_RULES) {
+    if (rule.patterns.some((pattern) => pattern.test(normalized))) {
+      return rule.category;
+    }
+  }
+  return FALLBACK_CATEGORY;
+}
