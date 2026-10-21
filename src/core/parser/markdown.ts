@@ -36,3 +36,51 @@ const HTML_TAG_PATTERN = /<\/?[a-z][^>]*>/gi;
 const MARKDOWN_IMAGE_LINE = /^!\[([^\]]*)\]\([^)]+\)\s*(?:\[[^\]]*\]\([^)]+\))?$/;
 
 /** Parse a `YYYY年MM月DD日HH时MM分SS秒` timestamp in Asia/Shanghai into ISO UTC. */
+function parseUpdatedAt(match: RegExpExecArray): string | null {
+  const [, year, month, day, hour, minute, second] = match;
+  const parts = [year, month, day, hour, minute, second].map(Number);
+  if (parts[1] < 1 || parts[1] > 12 || parts[2] < 1 || parts[2] > 31 ||
+      parts[3] > 23 || parts[4] > 59 || parts[5] > 59) {
+    return null;
+  }
+  // Asia/Shanghai is UTC+08:00 with no DST; subtract 8 hours to obtain UTC.
+  const utc = Date.UTC(parts[0], parts[1] - 1, parts[2], parts[3] - 8, parts[4], parts[5]);
+  const date = new Date(utc);
+  if (Number.isNaN(date.getTime()) ||
+      date.getUTCFullYear() !== parts[0] ||
+      date.getUTCMonth() !== parts[1] - 1 ||
+      date.getUTCDate() !== parts[2] ||
+      date.getUTCHours() !== (parts[3] + 16) % 24) {
+    return null;
+  }
+  return date.toISOString();
+}
+
+/** Strip inline markdown/HTML markup to obtain normalized visible text. */
+function visibleText(raw: string): string {
+  return normalizeField(
+    raw
+      .replace(HTML_TAG_PATTERN, ' ')
+      .replace(MARKDOWN_LINK_PATTERN, (_all, label: string) => label || ''),
+  );
+}
+
+function extractLinks(line: string, links: ContentLink[]): void {
+  const seen = new Set(links.map((link) => `${link.isImage ? '1' : '0'}|${link.url}`));
+  const add = (rawUrl: string, rawLabel: string, isImage: boolean): void => {
+    const url = rawUrl.replace(/^<|>$/g, '').trim();
+    const label = normalizeField(rawLabel);
+    if (!url || /^(javascript|data|vbscript):/i.test(url)) return;
+    const key = `${isImage ? '1' : '0'}|${url}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    links.push({ url, label, isImage });
+  };
+
+  for (const match of line.matchAll(MARKDOWN_LINK_PATTERN)) {
+    add(match[2], match[1], match[0].startsWith('!'));
+  }
+  for (const match of line.matchAll(HTML_LINK_PATTERN)) {
+    add(match[1], visibleText(match[2]), false);
+  }
+}
