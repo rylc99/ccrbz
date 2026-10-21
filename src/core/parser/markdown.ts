@@ -84,3 +84,24 @@ function extractLinks(line: string, links: ContentLink[]): void {
     add(match[1], visibleText(match[2]), false);
   }
 }
+
+function classifyLine(line: string, isFirst: boolean, afterUpdate: boolean): SectionKind {
+  if (afterUpdate) return 'footer';
+  if (isFirst) return 'lead';
+  if (MARKDOWN_IMAGE_LINE.test(line)) return 'image';
+  if (/<[a-z][^>]*>/i.test(line) && !/^#{1,6}\s/.test(line)) return 'html';
+  return 'body';
+}
+
+function buildTitle(rawTitle: string): NormalizedTitle {
+  const normalized = normalizeField(rawTitle);
+  const { channel, subject } = extractChannel(normalized);
+  const yearPrefix = /^(\d{4})\s*/.exec(normalized);
+  const descriptor = channel.label || null;
+  return { raw: normalized, subject, descriptor };
+}
+
+/**
+ * Parse raw markdown text into a normalized `ParsedContent` object.
+ * Throws on invalid filename, non-string input, or invalid UTF-8 bytes.
+ */
