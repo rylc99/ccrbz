@@ -67,3 +67,41 @@ export function collapseWhitespace(text: string): string {
  * 3. Collapse duplicate horizontal whitespace on each line.
  * 4. Collapse 3+ consecutive blank lines to a single blank line.
  */
+export function normalizeMarkdown(raw: string): NormalizationResult {
+  if (typeof raw !== 'string') {
+    throw new TypeError('Expected a string for markdown normalization');
+  }
+
+  const hadBom = raw.charCodeAt(0) === 0xFEFF;
+  const { text: stripped, removed } = stripFormatCharacters(raw);
+  const replacementChars = (stripped.match(/\uFFFD/g) ?? []).length;
+
+  const lines = stripped
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u2028\u2029]/g, '\n')
+    .split('\n')
+    .map((line) => collapseWhitespace(line));
+
+  const collapsed: string[] = [];
+  let blankRun = 0;
+  for (const line of lines) {
+    if (line === '') {
+      blankRun += 1;
+      if (blankRun <= 1) collapsed.push('');
+    } else {
+      blankRun = 0;
+      collapsed.push(line);
+    }
+  }
+
+  // Trim leading/trailing blank lines while keeping interior blank separators.
+  while (collapsed.length > 0 && collapsed[0] === '') collapsed.shift();
+  while (collapsed.length > 0 && collapsed[collapsed.length - 1] === '') collapsed.pop();
+
+  return {
+    text: collapsed.join('\n'),
+    hadBom,
+    removedFormatChars: removed,
+    replacementChars,
+  };
+}
