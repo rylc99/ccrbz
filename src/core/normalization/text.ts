@@ -105,3 +105,15 @@ export function normalizeMarkdown(raw: string): NormalizationResult {
     replacementChars,
   };
 }
+
+/**
+ * Normalize a short metadata field (filename segment, heading, signature).
+ * Unlike `normalizeMarkdown`, line breaks are folded into spaces.
+ */
+export function normalizeField(raw: string): string {
+  if (typeof raw !== 'string') {
+    throw new TypeError('Expected a string for metadata normalization');
+  }
+  const { text } = stripFormatCharacters(raw);
+  return text.replace(ANY_WHITESPACE_RUN, ' ').trim();
+}
