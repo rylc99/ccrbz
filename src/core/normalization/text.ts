@@ -46,3 +46,24 @@ export function decodeUtf8(input: Uint8Array, label = 'input'): string {
  * Remove BOMs, zero-width characters and other invisible format controls while
  * preserving visible punctuation, emoji and CJK text.
  */
+export function stripFormatCharacters(text: string): { text: string; removed: number } {
+  let removed = 0;
+  const cleaned = text.replace(ZERO_WIDTH_PATTERN, () => {
+    removed += 1;
+    return '';
+  });
+  return { text: cleaned, removed };
+}
+
+/** Collapse runs of horizontal whitespace to a single ASCII space. */
+export function collapseWhitespace(text: string): string {
+  return text.replace(HORIZONTAL_WHITESPACE_RUN, ' ').trim();
+}
+
+/**
+ * Normalize a full markdown document:
+ * 1. Strip BOMs and zero-width characters.
+ * 2. Convert CRLF/CR/line separators to LF and trim each line.
+ * 3. Collapse duplicate horizontal whitespace on each line.
+ * 4. Collapse 3+ consecutive blank lines to a single blank line.
+ */
