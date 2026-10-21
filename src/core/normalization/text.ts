@@ -26,3 +26,23 @@ export interface NormalizationResult {
   /** Number of U+FFFD replacement characters present in the input. */
   replacementChars: number;
 }
+
+/**
+ * Decode a Buffer or Uint8Array as strict UTF-8, stripping a leading BOM.
+ * Throws on invalid byte sequences so mojibake is never silently accepted.
+ */
+export function decodeUtf8(input: Uint8Array, label = 'input'): string {
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
+  let decoded: string;
+  try {
+    decoded = decoder.decode(input);
+  } catch (error) {
+    throw new Error(`Invalid UTF-8 in ${label}: ${(error as Error).message}`);
+  }
+  return decoded.charCodeAt(0) === 0xFEFF ? decoded.slice(1) : decoded;
+}
+
+/**
+ * Remove BOMs, zero-width characters and other invisible format controls while
+ * preserving visible punctuation, emoji and CJK text.
+ */
