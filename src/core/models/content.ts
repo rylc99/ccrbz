@@ -85,3 +85,44 @@ export interface ContentStats {
   replacementChars: number;
 }
 
+export interface ParsedContent {
+  /** Stable identifier derived from the raw filename (see corpusId). */
+  id: string;
+  schemaVersion: typeof CONTENT_SCHEMA_VERSION;
+  /** Original filename, untouched. */
+  sourceFile: string;
+  /** Relative path to the document, when known. */
+  path: string | null;
+  metadata: ContentMetadata;
+  sections: ContentSection[];
+  links: ContentLink[];
+  stats: ContentStats;
+}
+
+export class ContentSchemaError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ContentSchemaError';
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function assertString(value: unknown, field: string): void {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new ContentSchemaError(`Field "${field}" must be a non-empty string`);
+  }
+}
+
+function assertNullableString(value: unknown, field: string): void {
+  if (value !== null && typeof value !== 'string') {
+    throw new ContentSchemaError(`Field "${field}" must be a string or null`);
+  }
+}
+
+/**
+ * Validate a parsed content object (or decoded JSON) against the schema.
+ * Throws ContentSchemaError with a descriptive message on the first violation.
+ */
