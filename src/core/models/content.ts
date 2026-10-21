@@ -39,3 +39,49 @@ export interface NormalizedTitle {
   descriptor: string | null;
 }
 
+export interface ContentMetadata {
+  /** Four-digit publication period (year) derived from the filename. */
+  period: string;
+  /** Structured title metadata. */
+  title: NormalizedTitle;
+  /** Publishing channel parsed from the filename title prefix. */
+  channel: {
+    /** Original channel token, e.g. "百度创建"; empty when no prefix was found. */
+    label: string;
+    /** Coarse channel group. */
+    category: ChannelCategory;
+  };
+  /** Publication/outlet label parsed from the filename `--<source>` suffix. */
+  source: {
+    label: string;
+    /** Location of the source label. */
+    origin: 'filename' | 'body';
+  };
+  /** Timestamp and decorative signature extracted from the document footer. */
+  publication: {
+    /** ISO-8601 UTC timestamp when parseable, otherwise null. */
+    updatedAt: string | null;
+    /** Raw `更新时间：...` line, normalized; null when absent. */
+    updatedAtRaw: string | null;
+    /** Decorative footer signature inside 【...】, when present. */
+    signature: string | null;
+  };
+}
+
+export interface ContentStats {
+  /** Visible character count of the normalized document. */
+  characters: number;
+  /** Number of lines in the normalized document. */
+  lineCount: number;
+  /** Number of extracted sections. */
+  sectionCount: number;
+  /** Number of extracted links/images. */
+  linkCount: number;
+  /** Number of invisible format characters stripped during normalization. */
+  removedFormatChars: number;
+  /** True when a UTF-8 BOM was present at the start of the input. */
+  hadBom: boolean;
+  /** Number of U+FFFD replacement characters detected in the input. */
+  replacementChars: number;
+}
+
