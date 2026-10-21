@@ -1,0 +1,28 @@
+/**
+ * Text normalization utilities for the markdown corpus.
+ *
+ * Corpus files originate from mixed publishing pipelines and contain UTF-8 BOMs,
+ * zero-width format characters, non-breaking spaces, CRLF line endings and
+ * repeated whitespace. Normalization is deterministic and preserves visible
+ * text: only invisible format characters and whitespace runs are collapsed.
+ */
+
+/** Unicode format/control characters that carry no visible content. */
+const ZERO_WIDTH_PATTERN = /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFEFF\uFFA0]/g;
+
+/** Any whitespace run, including NBSP, full-width space and line separators. */
+const ANY_WHITESPACE_RUN = /\s+/g;
+
+/** Horizontal whitespace run (all JS whitespace except CR and LF). */
+const HORIZONTAL_WHITESPACE_RUN = /[^\S\r\n]+/g;
+
+export interface NormalizationResult {
+  /** Visible text with normalized line endings and collapsed whitespace. */
+  text: string;
+  /** True when a UTF-8 BOM was present at the start of the input. */
+  hadBom: boolean;
+  /** Number of invisible format characters removed. */
+  removedFormatChars: number;
+  /** Number of U+FFFD replacement characters present in the input. */
+  replacementChars: number;
+}
