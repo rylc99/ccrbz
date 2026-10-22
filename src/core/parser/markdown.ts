@@ -178,3 +178,16 @@ export function parseMarkdownDocument(
     },
   };
 }
+
+/**
+ * Load and parse a corpus markdown file from disk.
+ */
+export async function parseMarkdownFile(
+  absolutePath: string,
+  filename: string,
+  options: ParseOptions = {},
+): Promise<ParsedContent> {
+  const { readFile } = await import('node:fs/promises');
+  const bytes = await readFile(absolutePath);
+  return parseMarkdownDocument(bytes, filename, options);
+}
