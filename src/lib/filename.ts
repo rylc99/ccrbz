@@ -1,9 +1,5 @@
 /**
- * Parsing and validation helpers for corpus markdown filenames.
- *
- * Corpus filenames follow the shape: `<year><title>--<source>.md`.
- * Some filenames intentionally contain Unicode format characters such as
- * U+FEFF (BOM) inside the title; parsing preserves the raw name verbatim.
+ * Backward-compatible facade over the core filename parser.
  */
 
 export interface CorpusName {
