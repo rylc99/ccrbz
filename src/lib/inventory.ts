@@ -7,10 +7,14 @@ import { readdir, readFile, lstat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import {
-  corpusId,
-  parseCorpusFilename,
-  type CorpusName,
-} from './filename.ts';
+  compareCorpusNames,
+  sortedKeys,
+} from '../core/indexing/ordering.ts';
+import { silentLogger, type Logger } from '../core/logging/logger.ts';
+import { corpusId, parseCorpusFilename, type CorpusName } from '../core/parser/filename.ts';
+import { formatInventorySummary } from '../core/reporting/summary.ts';
+
+export { formatInventorySummary } from '../core/reporting/summary.ts';
 
 export interface CorpusEntry extends CorpusName {
   /** Stable identifier derived from the original filename. */
