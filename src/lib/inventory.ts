@@ -36,6 +36,10 @@ export interface InventoryResult {
   totalBytes: number;
 }
 
+export interface InventoryOptions {
+  logger?: Logger;
+}
+
 export function isWithin(parent: string, candidate: string): boolean {
   const rel = relative(resolve(parent), resolve(candidate));
   return rel !== '' && !rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel);
@@ -44,6 +48,7 @@ export function isWithin(parent: string, candidate: string): boolean {
 /**
  * List and fingerprint every corpus markdown file directly inside `root`.
  * Non-markdown files and directories are ignored; symlinks are rejected.
+ * Results are always sorted by filename in deterministic code-unit order.
  */
 export async function inventoryDirectory(root: string): Promise<InventoryResult> {
   const absoluteRoot = resolve(root);
