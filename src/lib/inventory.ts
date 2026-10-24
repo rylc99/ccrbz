@@ -50,7 +50,11 @@ export function isWithin(parent: string, candidate: string): boolean {
  * Non-markdown files and directories are ignored; symlinks are rejected.
  * Results are always sorted by filename in deterministic code-unit order.
  */
-export async function inventoryDirectory(root: string): Promise<InventoryResult> {
+export async function inventoryDirectory(
+  root: string,
+  options: InventoryOptions = {},
+): Promise<InventoryResult> {
+  const logger = options.logger ?? silentLogger;
   const absoluteRoot = resolve(root);
   const entries = await readdir(absoluteRoot, { withFileTypes: true });
   const files: CorpusEntry[] = [];
@@ -83,6 +87,7 @@ export async function inventoryDirectory(root: string): Promise<InventoryResult>
     });
     countsByYear[parsed.year] = (countsByYear[parsed.year] ?? 0) + 1;
     totalBytes += content.byteLength;
+    logger.debug('inventoried corpus file', { name: entry.name, bytes: content.byteLength });
   }
 
   files.sort((a, b) => (a.rawName < b.rawName ? -1 : a.rawName > b.rawName ? 1 : 0));
