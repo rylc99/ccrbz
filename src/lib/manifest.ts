@@ -4,7 +4,8 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import { CorpusNameError, parseCorpusFilename } from './filename.ts';
+import { comparePaths, sortedKeys } from '../core/indexing/ordering.ts';
+import { CorpusNameError, parseCorpusFilename } from '../core/parser/filename.ts';
 import type { CorpusEntry } from './inventory.ts';
 
 export const MANIFEST_SCHEMA_VERSION = 1 as const;
@@ -60,7 +61,11 @@ export function buildManifest(
     totalBytes += file.bytes;
   }
 
-  entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  entries.sort(comparePaths);
+  const orderedCounts: Record<string, number> = {};
+  for (const year of sortedKeys(countsByYear)) {
+    orderedCounts[year] = countsByYear[year];
+  }
   return {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
     generatedAt,
