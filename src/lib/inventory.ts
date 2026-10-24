@@ -90,18 +90,11 @@ export async function inventoryDirectory(
     logger.debug('inventoried corpus file', { name: entry.name, bytes: content.byteLength });
   }
 
-  files.sort((a, b) => (a.rawName < b.rawName ? -1 : a.rawName > b.rawName ? 1 : 0));
-  return { root: absoluteRoot, files, countsByYear, totalBytes };
-}
-
-export function formatInventorySummary(result: InventoryResult): string {
-  const lines = [
-    `Corpus root: ${result.root}`,
-    `Markdown files: ${result.files.length}`,
-    `Total bytes: ${result.totalBytes}`,
-  ];
-  for (const year of Object.keys(result.countsByYear).sort()) {
-    lines.push(`  ${year}: ${result.countsByYear[year]}`);
+  files.sort(compareCorpusNames);
+  const orderedCounts: Record<string, number> = {};
+  for (const year of sortedKeys(countsByYear)) {
+    orderedCounts[year] = countsByYear[year];
   }
-  return lines.join('\n');
+  logger.info('inventory complete', { files: files.length, totalBytes });
+  return { root: absoluteRoot, files, countsByYear: orderedCounts, totalBytes };
 }
