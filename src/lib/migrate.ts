@@ -101,6 +101,9 @@ export async function runMigration(
     const transferred = await transferFile(source, target, copy);
     if (transferred) moved += 1;
     else skipped += 1;
+    logger.debug(transferred ? 'transferred corpus file' : 'skipped existing corpus file', {
+      path: file.targetPath,
+    });
   }
 
   const manifest = buildManifest(files, options.generatedAt, 'content');
