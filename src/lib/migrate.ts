@@ -108,7 +108,9 @@ export async function runMigration(
 
   const manifest = buildManifest(files, options.generatedAt, 'content');
   await writeManifest(manifest, manifestPath);
-  return { mode: copy ? 'copy' : 'move', moved, skipped, manifestPath: resolve(manifestPath), manifest };
+  const resolvedManifestPath = resolve(manifestPath);
+  logger.info('migration complete', { mode: copy ? 'copy' : 'move', moved, skipped });
+  return { mode: copy ? 'copy' : 'move', moved, skipped, manifestPath: resolvedManifestPath, manifest };
 }
 
 /**
