@@ -15,6 +15,8 @@ export interface MigrationOptions {
   copy?: boolean;
   /** ISO timestamp used for manifest.generatedAt (injectable for tests). */
   generatedAt?: string;
+  /** Logger used to report progress; defaults to silentLogger. */
+  logger?: Logger;
 }
 
 export interface MigrationReport {
