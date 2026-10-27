@@ -90,6 +90,7 @@ export async function runMigration(
   options: MigrationOptions = {},
 ): Promise<MigrationReport> {
   const copy = options.copy === true;
+  const logger = options.logger ?? silentLogger;
   const absoluteContentRoot = resolve(contentRoot);
   let moved = 0;
   let skipped = 0;
