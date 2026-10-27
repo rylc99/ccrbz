@@ -5,6 +5,8 @@
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { compareStrings } from '../core/indexing/ordering.ts';
+import { silentLogger, type Logger } from '../core/logging/logger.ts';
 import type { CorpusEntry } from './inventory.ts';
 import { buildManifest, readManifest, writeManifest, type CorpusManifest } from './manifest.ts';
 
