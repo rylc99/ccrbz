@@ -3,7 +3,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, rename, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { CorpusEntry } from './inventory.ts';
 import { buildManifest, readManifest, writeManifest, type CorpusManifest } from './manifest.ts';
