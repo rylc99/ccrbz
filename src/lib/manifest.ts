@@ -70,7 +70,7 @@ export function buildManifest(
     schemaVersion: MANIFEST_SCHEMA_VERSION,
     generatedAt,
     contentRoot,
-    countsByYear,
+    countsByYear: orderedCounts,
     totalBytes,
     files: entries,
   };
