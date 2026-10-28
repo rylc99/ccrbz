@@ -120,6 +120,7 @@ export async function runMigration(
 export async function verifyMigration(
   contentRoot: string,
   manifestPath: string,
+  options: { logger?: Logger } = {},
 ): Promise<VerificationReport> {
   const manifest = await readManifest(manifestPath);
   const absoluteContentRoot = resolve(contentRoot);
