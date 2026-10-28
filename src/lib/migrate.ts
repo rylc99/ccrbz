@@ -122,6 +122,7 @@ export async function verifyMigration(
   manifestPath: string,
   options: { logger?: Logger } = {},
 ): Promise<VerificationReport> {
+  const logger = options.logger ?? silentLogger;
   const manifest = await readManifest(manifestPath);
   const absoluteContentRoot = resolve(contentRoot);
   const missing: string[] = [];
