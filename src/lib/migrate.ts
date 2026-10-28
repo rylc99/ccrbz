@@ -115,6 +115,7 @@ export async function runMigration(
 
 /**
  * Verify migrated files against the manifest: presence, size and SHA-256.
+ * Diagnostic lists are sorted deterministically.
  */
 export async function verifyMigration(
   contentRoot: string,
