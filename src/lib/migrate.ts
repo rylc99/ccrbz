@@ -171,6 +171,11 @@ export async function verifyMigration(
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
 
+  missing.sort(compareStrings);
+  mismatched.sort(compareStrings);
+  extra.sort(compareStrings);
+  const ok = missing.length === 0 && mismatched.length === 0 && extra.length === 0;
+  logger.info('verification complete', { checked: manifest.files.length, ok });
   return {
     ok: missing.length === 0 && mismatched.length === 0 && extra.length === 0,
     checked: manifest.files.length,
