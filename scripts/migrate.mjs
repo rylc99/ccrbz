@@ -5,9 +5,8 @@
  * --year, --generated-at, --json and --log-level.
  */
 
-import { resolve } from 'node:path';
-import { inventoryDirectory } from '../src/lib/inventory.ts';
-import { runMigration, verifyMigration } from '../src/lib/migrate.ts';
+import { runCli } from '../src/cli/run.ts';
+import { ConfigError } from '../src/config/index.ts';
 
 function parseArgs(argv) {
   const options = {
