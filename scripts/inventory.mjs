@@ -4,7 +4,8 @@
  * Usage: node scripts/inventory.mjs [--json] [--root <dir>] [--log-level <level>]
  */
 
-import { formatInventorySummary, inventoryDirectory } from '../src/lib/inventory.ts';
+import { runCli } from '../src/cli/run.ts';
+import { ConfigError } from '../src/config/index.ts';
 
 function parseArgs(argv) {
   const options = { json: false, root: '.' };
