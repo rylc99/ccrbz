@@ -177,7 +177,7 @@ export async function verifyMigration(
   const ok = missing.length === 0 && mismatched.length === 0 && extra.length === 0;
   logger.info('verification complete', { checked: manifest.files.length, ok });
   return {
-    ok: missing.length === 0 && mismatched.length === 0 && extra.length === 0,
+    ok,
     checked: manifest.files.length,
     missing,
     mismatched,
