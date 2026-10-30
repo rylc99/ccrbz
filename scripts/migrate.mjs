@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Migrate root-level 2026 markdown files into content/raw/2026 and write
- * content/manifest.json. Supports --copy, --verify, --root and --content-root.
+ * Migrate root-level markdown files into content/raw/<year> and write
+ * content/manifest.json. Supports --copy, --verify, --root, --content-root,
+ * --year, --generated-at, --json and --log-level.
  */
 
 import { resolve } from 'node:path';
