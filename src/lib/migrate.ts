@@ -155,7 +155,6 @@ export async function verifyMigration(
 
   const extra: string[] = [];
   async function collect(dir: string, prefix: string): Promise<void> {
-    const { readdir } = await import('node:fs/promises');
     const entries = await readdir(dir, { withFileTypes: true });
     for (const item of entries) {
       const rel = prefix ? `${prefix}/${item.name}` : item.name;
