@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Scan the root corpus and print a JSON or human-readable inventory.
- * Usage: node scripts/inventory.mjs [--json] [--root <dir>]
+ * Usage: node scripts/inventory.mjs [--json] [--root <dir>] [--log-level <level>]
  */
 
 import { formatInventorySummary, inventoryDirectory } from '../src/lib/inventory.ts';
