@@ -79,6 +79,7 @@ export function parseMarkdownDocument(
   if (channel.label && channel.category !== 'other') {
     title.descriptor = channel.label;
   }
+  title.subject = subject;
 
   const metadata: ParsedContent['metadata'] = {
     period: parsedName.year,
