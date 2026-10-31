@@ -3,10 +3,10 @@
  *
  * The corpus documents are not conventional markdown articles: they combine a
  * plain-text lead line, inline HTML headings, markdown links/images, promotional
- * paragraphs and an `更新时间：...` footer with a decorative signature. The
- * parser extracts structured metadata from the filename and body, classifies
- * visible blocks into sections, and collects links/images without attempting to
- * interpret the promotional content itself.
+ * paragraphs and an `更新时间：...` footer with a decorative signature. This
+ * module orchestrates the pure helpers in `./links.ts`, `./sections.ts`,
+ * `./metadata.ts` and `../models/channels.ts`, plus normalization in
+ * `../normalization/text.ts` and filename parsing in `./filename.ts`.
  */
 
 import { corpusId, parseCorpusFilename } from '../../lib/filename.ts';
