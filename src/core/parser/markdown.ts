@@ -18,7 +18,6 @@ import {
   CONTENT_SCHEMA_VERSION,
   type ContentLink,
   type ContentSection,
-  type NormalizedTitle,
   type ParsedContent,
   type SectionKind,
 } from '../models/content.ts';
