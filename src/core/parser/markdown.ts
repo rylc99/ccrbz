@@ -19,7 +19,6 @@ import {
   type ContentLink,
   type ContentSection,
   type ParsedContent,
-  type SectionKind,
 } from '../models/content.ts';
 import { decodeUtf8, normalizeField, normalizeMarkdown } from '../normalization/text.ts';
 
