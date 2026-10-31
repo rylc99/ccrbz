@@ -54,15 +54,16 @@ export function parseMarkdownDocument(
     const line = lines[i];
     extractLinks(line, links);
 
-    const updateMatch = UPDATE_LINE_PATTERN.exec(line);
-    if (updateMatch && !afterUpdate) {
-      updatedAtRaw = line;
-      updatedAt = parseUpdatedAt(updateMatch);
-      const sigMatch = SIGNATURE_PATTERN.exec(updateMatch[7]);
-      if (sigMatch) signature = normalizeField(sigMatch[1]);
-      afterUpdate = true;
-      sections.push({ index: sections.length, kind: 'footer', text: line });
-      continue;
+    if (!afterUpdate) {
+      const publication = parsePublicationLine(line);
+      if (publication) {
+        updatedAt = publication.updatedAt;
+        updatedAtRaw = publication.updatedAtRaw;
+        signature = publication.signature;
+        afterUpdate = true;
+        sections.push({ index: sections.length, kind: 'footer', text: line });
+        continue;
+      }
     }
 
     const kind = classifyLine(line, sections.length === 0, afterUpdate);
