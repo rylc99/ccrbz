@@ -9,7 +9,10 @@
  * `../normalization/text.ts` and filename parsing in `./filename.ts`.
  */
 
-import { corpusId, parseCorpusFilename } from '../../lib/filename.ts';
+import { corpusId, parseCorpusFilename } from './filename.ts';
+import { extractLinks, visibleText } from './links.ts';
+import { buildTitle, parsePublicationLine } from './metadata.ts';
+import { classifyLine, isPureImageLine } from './sections.ts';
 import { extractChannel } from '../models/channels.ts';
 import {
   CONTENT_SCHEMA_VERSION,
