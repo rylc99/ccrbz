@@ -74,7 +74,7 @@ export function parseMarkdownDocument(
   }
 
   const { channel, subject } = extractChannel(normalizeField(parsedName.title));
-  const title = buildTitle(parsedName.title);
+  const { title } = buildTitle(parsedName.title);
   // Prefer the filename's channel prefix when the body has no stronger signal.
   if (channel.label && channel.category !== 'other') {
     title.descriptor = channel.label;
