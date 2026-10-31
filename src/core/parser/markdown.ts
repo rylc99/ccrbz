@@ -67,7 +67,7 @@ export function parseMarkdownDocument(
     }
 
     const kind = classifyLine(line, sections.length === 0, afterUpdate);
-    const textContent = kind === 'image' ? '' : visibleText(line);
+    const textContent = kind === 'image' && isPureImageLine(line) ? '' : visibleText(line);
     // Do not push empty blocks; blank lines separate paragraphs.
     if (!textContent && kind !== 'image') continue;
     sections.push({ index: sections.length, kind, text: textContent });
