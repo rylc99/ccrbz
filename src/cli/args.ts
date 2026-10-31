@@ -1,0 +1,93 @@
+/**
+ * Shared CLI argument parsing for all workbench scripts.
+ *
+ * Uses `loadConfig` so flags, environment variables and defaults follow one
+ * precedence chain across every entry point.
+ */
+
+import { ConfigError, loadConfig, type WorkbenchConfig } from '../config/index.ts';
+import { LOG_LEVELS, type LogLevel } from '../core/logging/logger.ts';
+
+export interface CliParseResult {
+  config: WorkbenchConfig;
+  /** True when `--help` was requested; no config validation is attempted. */
+  help: boolean;
+}
+
+const VALUE_FLAGS = new Set([
+  '--root',
+  '--content-root',
+  '--manifest-path',
+  '--year',
+  '--log-level',
+  '--generated-at',
+]);
+
+const BOOLEAN_FLAGS = new Set(['--json', '--copy', '--verify']);
+
+export function usageText(scriptName: string): string {
+  return [
+    `Usage: node ${scriptName} [options]`,
+    '',
+    'Options:',
+    '  --root <dir>            Root directory containing corpus markdown files',
+    '  --content-root <dir>    Directory holding migrated content (default: content)',
+    '  --manifest-path <file>  Manifest file path (default: <content-root>/manifest.json)',
+    '  --year <YYYY>           Migration year filter (default: 2026; "all" for every year)',
+    '  --log-level <level>     One of: silent, error, warn, info, debug',
+    '  --generated-at <iso>    ISO timestamp used in the manifest',
+    '  --json                  Emit machine-readable JSON',
+    '  --copy                  Copy instead of moving originals',
+    '  --verify                Verify migrated files against the manifest',
+    '  --help                  Show this help text',
+    '',
+    'Environment variables: CORPUS_ROOT, CORPUS_CONTENT_ROOT, CORPUS_MANIFEST_PATH,',
+    '  CORPUS_MIGRATION_YEAR, CORPUS_LOG_LEVEL, CORPUS_GENERATED_AT,',
+    '  CORPUS_JSON, CORPUS_COPY, CORPUS_VERIFY',
+  ].join('\n');
+}
+
+/**
+ * Parse argv (without `node` and script path) into a validated configuration.
+ * Throws ConfigError for unknown flags, missing flag values or invalid values.
+ */
+export function parseCliArgs(argv: readonly string[], env: NodeJS.ProcessEnv = process.env): CliParseResult {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    return { config: loadConfig(env), help: true };
+  }
+
+  const overrides: Record<string, string | boolean | null> = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (VALUE_FLAGS.has(arg)) {
+      const value = argv[i + 1];
+      if (value === undefined || value.startsWith('--')) {
+        throw new ConfigError(`Missing value for ${arg}`, arg);
+      }
+      i += 1;
+      switch (arg) {
+        case '--root': overrides.root = value; break;
+        case '--content-root': overrides.contentRoot = value; break;
+        case '--manifest-path': overrides.manifestPath = value; break;
+        case '--year': overrides.migrationYear = value === 'all' ? null : value; break;
+        case '--log-level': overrides.logLevel = value as LogLevel; break;
+        case '--generated-at': overrides.generatedAt = value; break;
+      }
+    } else if (BOOLEAN_FLAGS.has(arg)) {
+      overrides[arg.slice(2)] = true;
+    } else {
+      throw new ConfigError(`Unknown argument: ${arg}`, arg);
+    }
+  }
+
+  // `--log-level` is validated here so the CLI reports the offending flag name.
+  if (typeof overrides.logLevel === 'string' &&
+      !(LOG_LEVELS as readonly string[]).includes(overrides.logLevel)) {
+    throw new ConfigError(
+      `Invalid --log-level: "${overrides.logLevel}" (expected one of ${LOG_LEVELS.join(', ')})`,
+      '--log-level',
+    );
+  }
+
+  return { config: loadConfig(env, overrides), help: false };
+}
