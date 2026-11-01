@@ -99,3 +99,33 @@ export class InvalidDateError extends ValidationError {
     this.name = 'InvalidDateError';
   }
 }
+
+/** Raised when two documents resolve to the same canonical slug. */
+export class DuplicateSlugError extends ValidationError {
+  readonly slug: string;
+  readonly files: readonly string[];
+
+  constructor(slug: string, files: readonly string[]) {
+    const message = `Duplicate slug "${slug}" across: ${files.join(', ')}`;
+    const issues = files.map((file) => createIssue({
+      code: 'DUPLICATE_SLUG',
+      message,
+      file,
+      field: 'slug',
+      line: null,
+    }));
+    super('DUPLICATE_SLUG', message, issues, files[0] ?? null);
+    this.name = 'DuplicateSlugError';
+    this.slug = slug;
+    this.files = files;
+  }
+}
+
+/** Raised when a document has no meaningful body content. */
+export class EmptyBodyError extends ValidationError {
+  constructor(file: string | null = null) {
+    const message = 'Document body contains no visible content';
+    super('EMPTY_BODY', message, [createIssue({ code: 'EMPTY_BODY', message, file, field: 'sections', line: null })], file);
+    this.name = 'EmptyBodyError';
+  }
+}
