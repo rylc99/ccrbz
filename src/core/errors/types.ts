@@ -129,3 +129,37 @@ export class EmptyBodyError extends ValidationError {
     this.name = 'EmptyBodyError';
   }
 }
+
+/** Raised when a markdown/HTML link cannot be parsed or uses an unsafe scheme. */
+export class MalformedLinkError extends ValidationError {
+  constructor(raw: string, file: string | null = null, line: number | null = null, unsafe = false) {
+    const code = unsafe ? 'UNSAFE_LINK' : 'MALFORMED_LINK';
+    const message = unsafe
+      ? `Unsafe link scheme in "${raw}"`
+      : `Malformed markdown link "${raw}"`;
+    super(code, message, [createIssue({ code, message, file, field: 'links', line })], file);
+    this.name = 'MalformedLinkError';
+  }
+}
+
+/**
+ * Aggregated failure for a batch validation run. Individual per-file failures
+ * are preserved in `issues` and `failures` so a CLI can report all of them and
+ * still exit with a non-zero code.
+ */
+export class ValidationBatchError extends ValidationError {
+  readonly failures: readonly ValidationFailure[];
+
+  constructor(failures: readonly ValidationFailure[]) {
+    const issues = failures.flatMap((failure) => failure.issues);
+    const message = `Validation failed for ${failures.length} file(s) with ${issues.length} diagnostic(s)`;
+    super('SCHEMA_VIOLATION', message, issues, failures[0]?.file ?? null);
+    this.name = 'ValidationBatchError';
+    this.failures = failures;
+  }
+}
+
+export interface ValidationFailure {
+  file: string;
+  issues: readonly ValidationIssue[];
+}
