@@ -17,3 +17,26 @@ const UNSAFE_SCHEME = /^(javascript|data|vbscript|file):/i;
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 
 /** Validate a URL's syntax and protocol against the allow-list. */
+export function inspectUrl(url: string): { ok: true } | { ok: false; reason: 'unsafe' | 'malformed' } {
+  const trimmed = url.replace(/^<|>$/g, '').trim();
+  if (!trimmed || /[\s<>]/.test(trimmed)) return { ok: false, reason: 'malformed' };
+  if (UNSAFE_SCHEME.test(trimmed)) return { ok: false, reason: 'unsafe' };
+
+  const schemeMatch = SCHEME.exec(trimmed);
+  if (schemeMatch) {
+    if (!ALLOWED_LINK_PROTOCOLS.has(schemeMatch[1].toLowerCase())) {
+      return { ok: false, reason: 'unsafe' };
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (!parsed.hostname) return { ok: false, reason: 'malformed' };
+    } catch {
+      return { ok: false, reason: 'malformed' };
+    }
+    return { ok: true };
+  }
+
+  // Relative URLs are permitted only when they are clean path references.
+  if (trimmed.startsWith('//') || trimmed.includes('..')) return { ok: false, reason: 'malformed' };
+  return { ok: true };
+}
