@@ -60,3 +60,42 @@ export function formatIssue(issue: ValidationIssue): string {
  * Retains the full list of issues so callers can present every diagnostic for
  * a file instead of only the first failure.
  */
+export class ValidationError extends Error {
+  readonly code: ValidationCode;
+  readonly issues: readonly ValidationIssue[];
+  readonly file: string | null;
+
+  constructor(code: ValidationCode, message: string, issues: readonly ValidationIssue[], file: string | null = null) {
+    super(message);
+    this.name = 'ValidationError';
+    this.code = code;
+    this.issues = issues;
+    this.file = file;
+  }
+}
+
+/** Raised when a required field is missing, blank, or of the wrong shape. */
+export class MissingFieldError extends ValidationError {
+  constructor(field: string, file: string | null = null, message = `Required field "${field}" is missing or empty`) {
+    super('MISSING_FIELD', message, [createIssue({ code: 'MISSING_FIELD', message, file, field, line: null })], file);
+    this.name = 'MissingFieldError';
+  }
+}
+
+/** Raised when a document title is not recognized as a supported corpus title. */
+export class UnsupportedTitleError extends ValidationError {
+  constructor(title: string, file: string | null = null, reason = 'title does not match supported corpus title patterns') {
+    const message = `Unsupported title "${title}": ${reason}`;
+    super('UNSUPPORTED_TITLE', message, [createIssue({ code: 'UNSUPPORTED_TITLE', message, file, field: 'metadata.title.raw', line: null })], file);
+    this.name = 'UnsupportedTitleError';
+  }
+}
+
+/** Raised when a publication date/timestamp is malformed or impossible. */
+export class InvalidDateError extends ValidationError {
+  constructor(raw: string, file: string | null = null, field = 'metadata.publication.updatedAt') {
+    const message = `Invalid date "${raw}"`;
+    super('INVALID_DATE', message, [createIssue({ code: 'INVALID_DATE', message, file, field, line: null })], file);
+    this.name = 'InvalidDateError';
+  }
+}
