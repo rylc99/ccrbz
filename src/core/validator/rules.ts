@@ -14,3 +14,19 @@ export interface ValidationRules {
   /** Minimum visible title characters after removing the year prefix. */
   minTitleCharacters: number;
 }
+
+export const DEFAULT_VALIDATION_RULES: Readonly<ValidationRules> = Object.freeze({
+  minYear: 2000,
+  maxYear: 2099,
+  minBodyCharacters: 40,
+  minTitleCharacters: 4,
+});
+
+/** Allowed protocols for corpus links and images. */
+export const ALLOWED_LINK_PROTOCOLS = new Set(['http:', 'https:']);
+
+/**
+ * Build a canonical slug from period, normalized subject and source label.
+ * IDs intentionally are not used: two files with identical metadata should
+ * collide so that duplicate content is detected regardless of hash.
+ */
