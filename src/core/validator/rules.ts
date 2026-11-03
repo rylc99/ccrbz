@@ -47,3 +47,10 @@ export function isSupportedYear(year: string, rules: ValidationRules = DEFAULT_V
   const value = Number(year);
   return value >= rules.minYear && value <= rules.maxYear;
 }
+
+/**
+ * Validate a calendar date in Asia/Shanghai (UTC+08:00, no DST) and return its
+ * ISO-8601 UTC timestamp, or null for impossible dates/times.
+ *
+ * Unlike `Date.parse`, this rejects rollovers such as 2026-02-30 or 25时.
+ */
