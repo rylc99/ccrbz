@@ -30,3 +30,20 @@ export const ALLOWED_LINK_PROTOCOLS = new Set(['http:', 'https:']);
  * IDs intentionally are not used: two files with identical metadata should
  * collide so that duplicate content is detected regardless of hash.
  */
+export function documentSlug(
+  period: string,
+  subject: string,
+  sourceLabel: string,
+): string {
+  const parts = [period, normalizeField(subject), normalizeField(sourceLabel)]
+    .map((part) => part.toLowerCase().replace(/\s+/g, '-'))
+    .filter(Boolean);
+  return parts.join('/');
+}
+
+/** Check a four-digit year against the configured valid range. */
+export function isSupportedYear(year: string, rules: ValidationRules = DEFAULT_VALIDATION_RULES): boolean {
+  if (!/^\d{4}$/.test(year)) return false;
+  const value = Number(year);
+  return value >= rules.minYear && value <= rules.maxYear;
+}
