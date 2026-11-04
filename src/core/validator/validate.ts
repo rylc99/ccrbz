@@ -209,3 +209,23 @@ export function validateParsedContent(
   }
   return { ok: issues.length === 0, issues, slug };
 }
+
+/** Map an issue code to its dedicated typed error class when available. */
+export function issueToError(issue: ValidationIssue, file: string | null = issue.file): Error {
+  const target = file ?? issue.file;
+  switch (issue.code as ValidationCode) {
+    case 'MISSING_FIELD':
+      return new MissingFieldError(issue.field ?? 'unknown', target, issue.message);
+    case 'UNSUPPORTED_TITLE':
+      return new UnsupportedTitleError(issue.field ?? '', target);
+    case 'INVALID_DATE':
+      return new InvalidDateError(issue.field ?? '', target);
+    case 'EMPTY_BODY':
+      return new EmptyBodyError(target);
+    case 'MALFORMED_LINK':
+    case 'UNSAFE_LINK':
+      return new MalformedLinkError(issue.message, target, issue.line, issue.code === 'UNSAFE_LINK');
+    default:
+      return new ValidationBatchError([{ file: target ?? '<unknown>', issues: [issue] }]);
+  }
+}
