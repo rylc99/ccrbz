@@ -229,3 +229,68 @@ export function issueToError(issue: ValidationIssue, file: string | null = issue
       return new ValidationBatchError([{ file: target ?? '<unknown>', issues: [issue] }]);
   }
 }
+
+/**
+ * Validate a single parsed document, including raw-line link syntax that the
+ * permissive parser discards. `lines` should be normalized document lines.
+ */
+export function validateDocument(
+  content: unknown,
+  lines: readonly string[] | null = null,
+  options: ValidateOptions = {},
+): ValidationResult {
+  const result = validateParsedContent(content, options);
+  const file = result.issues[0]?.file ?? (
+    typeof content === 'object' && content !== null && 'sourceFile' in content
+      ? String((content as { sourceFile?: unknown }).sourceFile ?? '<unknown>')
+      : '<unknown>'
+  );
+  if (lines !== null) {
+    for (const [index, line] of lines.entries()) {
+      for (const issue of validateLineLinks(line, file, index + 1)) {
+        // Avoid duplicating unsafe-scheme diagnostics already reported for links[].
+        if (issue.code === 'UNSAFE_LINK' && result.issues.some((existing) => existing.code === 'UNSAFE_LINK')) {
+          continue;
+        }
+        add(result.issues, issue);
+      }
+    }
+  }
+  result.issues.sort(compareIssues);
+  result.ok = result.issues.length === 0;
+  if (options.throwOnError === true && result.issues.length > 0) {
+    throw issueToError(result.issues[0], file);
+  }
+  return result;
+}
+
+export function compareIssues(a: ValidationIssue, b: ValidationIssue): number {
+  const fileA = a.file ?? '';
+  const fileB = b.file ?? '';
+  if (fileA !== fileB) return fileA < fileB ? -1 : 1;
+  const lineA = a.line ?? Number.MAX_SAFE_INTEGER;
+  const lineB = b.line ?? Number.MAX_SAFE_INTEGER;
+  if (lineA !== lineB) return lineA - lineB;
+  if (a.code !== b.code) return a.code < b.code ? -1 : 1;
+  const fieldA = a.field ?? '';
+  const fieldB = b.field ?? '';
+  if (fieldA !== fieldB) return fieldA < fieldB ? -1 : 1;
+  return a.message < b.message ? -1 : a.message > b.message ? 1 : 0;
+}
+
+export interface BatchValidationOptions extends ValidateOptions {
+  /** Path prefix included in diagnostics and quarantine file names. */
+  basePath?: string;
+  /** Fail the entire batch when duplicate slugs are found (default: true). */
+  detectDuplicates?: boolean;
+}
+
+export interface BatchValidationResult {
+  ok: boolean;
+  checked: number;
+  passed: string[];
+  failures: ValidationFailure[];
+  issues: ValidationIssue[];
+}
+
+/** Validate a collection of `{ file, content, lines? }` entries plus duplicate slugs. */
