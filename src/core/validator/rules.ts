@@ -54,3 +54,28 @@ export function isSupportedYear(year: string, rules: ValidationRules = DEFAULT_V
  *
  * Unlike `Date.parse`, this rejects rollovers such as 2026-02-30 or 25时.
  */
+export function parseShanghaiTimestamp(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  rules: ValidationRules = DEFAULT_VALIDATION_RULES,
+): string | null {
+  if (!Number.isInteger(year) || year < rules.minYear || year > rules.maxYear) return null;
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) return null;
+
+  // Days in month including Gregorian leap-year rule.
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (day > daysInMonth[month - 1]) return null;
+
+  const utc = Date.UTC(year, month - 1, day, hour - 8, minute, second);
+  const date = new Date(utc);
+  if (Number.isNaN(date.getTime())) return null;
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  if (date.getUTCHours() !== (hour + 16) % 24) return null;
+  return date.toISOString();
+}
