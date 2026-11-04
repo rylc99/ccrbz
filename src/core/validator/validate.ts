@@ -294,3 +294,94 @@ export interface BatchValidationResult {
 }
 
 /** Validate a collection of `{ file, content, lines? }` entries plus duplicate slugs. */
+export function validateBatch(
+  documents: ReadonlyArray<{ file: string; content: unknown; lines?: readonly string[] }>,
+  options: BatchValidationOptions = {},
+): BatchValidationResult {
+  const failures: ValidationFailure[] = [];
+  const passed: string[] = [];
+  const slugs = new Map<string, string[]>();
+
+  for (const doc of documents) {
+    const result = validateDocument(doc.content, doc.lines ?? null, { rules: options.rules });
+    const issues = result.issues.map((issue) => ({ ...issue, file: doc.file }));
+    if (result.slug !== null) {
+      const owners = slugs.get(result.slug) ?? [];
+      owners.push(doc.file);
+      slugs.set(result.slug, owners);
+    }
+    if (issues.length > 0) {
+      failures.push({ file: doc.file, issues });
+    } else {
+      passed.push(doc.file);
+    }
+  }
+
+  if (options.detectDuplicates !== false) {
+    for (const [slug, files] of sortedSlugs(slugs)) {
+      if (files.length < 2) continue;
+      const message = `Duplicate slug "${slug}" across: ${files.join(', ')}`;
+      for (const file of files) {
+        failures.push({
+          file,
+          issues: [createIssue({ code: 'DUPLICATE_SLUG', message, file, field: 'slug', line: null })],
+        });
+      }
+    }
+  }
+
+  const uniqueFailures = dedupeFailures(failures);
+  for (const failure of uniqueFailures) {
+    const index = passed.indexOf(failure.file);
+    if (index >= 0) passed.splice(index, 1);
+  }
+
+  const issues = uniqueFailures.flatMap((failure) => failure.issues).sort(compareIssues);
+  const result: BatchValidationResult = {
+    ok: issues.length === 0,
+    checked: documents.length,
+    passed: passed.sort(),
+    failures: uniqueFailures,
+    issues,
+  };
+  if (options.throwOnError === true && !result.ok) {
+    throw new ValidationBatchError(result.failures);
+  }
+  return result;
+}
+
+function sortedSlugs(slugs: Map<string, string[]>): Array<[string, string[]]> {
+  return [...slugs.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+function dedupeFailures(failures: readonly ValidationFailure[]): ValidationFailure[] {
+  const byFile = new Map<string, ValidationIssue[]>();
+  for (const failure of failures) {
+    const list = byFile.get(failure.file) ?? [];
+    list.push(...failure.issues);
+    byFile.set(failure.file, list);
+  }
+  return [...byFile.entries()]
+    .map(([file, issues]) => ({ file, issues: [...new Map(issues.map((issue) => [`${issue.code}|${issue.field}|${issue.line}|${issue.message}`, issue])).values()].sort(compareIssues) }))
+    .sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+}
+
+/**
+ * Convenience helper to validate raw markdown text plus its filename in one
+ * call, returning parsed content along with per-line link diagnostics.
+ */
+export async function validateMarkdownText(
+  raw: string | Uint8Array,
+  filename: string,
+  options: ValidateOptions = {},
+): Promise<{ content: unknown; result: ValidationResult }> {
+  const { parseMarkdownDocument } = await import('../parser/markdown.ts');
+  const { normalizeMarkdown } = await import('../normalization/text.ts');
+  const text = typeof raw === 'string' ? raw : new TextDecoder('utf-8', { fatal: true }).decode(raw);
+  const content = parseMarkdownDocument(text, filename);
+  const lines = normalizeMarkdown(text).text.split('\n');
+  return { content, result: validateDocument(content, lines, options) };
+}
+
+/** Re-export filename validation for callers assembling batch inputs. */
+export { parseCorpusFilename, parseUpdatedAt };
