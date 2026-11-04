@@ -56,3 +56,156 @@ function add(issues: ValidationIssue[], issue: ValidationIssue): void {
  * Validate a single `ParsedContent` object without throwing. All issues are
  * returned in deterministic order: required fields, title, date, body, links.
  */
+export function validateParsedContent(
+  content: unknown,
+  options: ValidateOptions = {},
+): ValidationResult {
+  const rules = options.rules ?? DEFAULT_VALIDATION_RULES;
+  const issues: ValidationIssue[] = [];
+  const file = typeof content === 'object' && content !== null && 'sourceFile' in content
+    ? String((content as { sourceFile?: unknown }).sourceFile ?? '')
+    : null;
+  const label = file || '<unknown>';
+
+  let parsed: ParsedContent;
+  try {
+    assertParsedContent(content);
+    parsed = content as ParsedContent;
+  } catch (error) {
+    add(issues, createIssue({
+      code: 'SCHEMA_VIOLATION',
+      message: (error as Error).message,
+      file: label,
+      field: null,
+      line: null,
+    }));
+    return { ok: false, issues, slug: null };
+  }
+
+  const { metadata, sections, links } = parsed;
+
+  // 1. Required fields.
+  const required: Array<[string, unknown]> = [
+    ['metadata.period', metadata.period],
+    ['metadata.title.raw', metadata.title.raw],
+    ['metadata.title.subject', metadata.title.subject],
+    ['metadata.channel.label', metadata.channel.label],
+    ['metadata.source.label', metadata.source.label],
+    ['metadata.publication.updatedAtRaw', metadata.publication.updatedAtRaw],
+  ];
+  for (const [field, value] of required) {
+    if (typeof value !== 'string' || normalizeField(value).length === 0) {
+      add(issues, createIssue({
+        code: 'MISSING_FIELD',
+        message: `Required field "${field}" is missing or empty`,
+        file: label,
+        field,
+        line: null,
+      }));
+    }
+  }
+
+  if (!isSupportedYear(metadata.period, rules)) {
+    add(issues, createIssue({
+      code: 'INVALID_DATE',
+      message: `Unsupported period year "${metadata.period}"`,
+      file: label,
+      field: 'metadata.period',
+      line: null,
+    }));
+  }
+
+  // 2. Supported title check.
+  const subject = normalizeField(metadata.title.subject);
+  if (!SUPPORTED_TITLE_PATTERN.test(subject) || subject.length < rules.minTitleCharacters) {
+    add(issues, createIssue({
+      code: 'UNSUPPORTED_TITLE',
+      message: `Unsupported title "${metadata.title.raw}": subject is too short or empty`,
+      file: label,
+      field: 'metadata.title.subject',
+      line: null,
+    }));
+  } else if (/^[【\[(（]/.test(subject) || /\]\s*\[|\)\s*\(/.test(subject)) {
+    add(issues, createIssue({
+      code: 'UNSUPPORTED_TITLE',
+      message: `Unsupported title "${metadata.title.raw}": unexpected decorative brackets`,
+      file: label,
+      field: 'metadata.title.subject',
+      line: null,
+    }));
+  }
+
+  // 3. Date validation: both the footer line and its derived ISO timestamp.
+  const rawLine = metadata.publication.updatedAtRaw;
+  if (rawLine !== null) {
+    const match = UPDATE_LINE_PATTERN.exec(rawLine);
+    if (!match) {
+      add(issues, createIssue({
+        code: 'INVALID_DATE',
+        message: `Invalid date line "${rawLine}"`,
+        file: label,
+        field: 'metadata.publication.updatedAtRaw',
+        line: null,
+      }));
+    } else {
+      const parts = match.slice(1, 7).map(Number);
+      const iso = parseShanghaiTimestamp(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], rules);
+      if (iso === null) {
+        add(issues, createIssue({
+          code: 'INVALID_DATE',
+          message: `Impossible date in "${rawLine}"`,
+          file: label,
+          field: 'metadata.publication.updatedAtRaw',
+          line: null,
+        }));
+      }
+    }
+  }
+  if (metadata.publication.updatedAt !== null && Number.isNaN(Date.parse(metadata.publication.updatedAt))) {
+    add(issues, createIssue({
+      code: 'INVALID_DATE',
+      message: `Invalid ISO timestamp "${metadata.publication.updatedAt}"`,
+      file: label,
+      field: 'metadata.publication.updatedAt',
+      line: null,
+    }));
+  }
+
+  // 4. Non-empty visible body.
+  const bodyLength = sections
+    .filter((section) => section.kind === 'body' || section.kind === 'lead')
+    .map((section) => normalizeField(section.text))
+    .join('').length;
+  if (bodyLength < rules.minBodyCharacters) {
+    add(issues, createIssue({
+      code: 'EMPTY_BODY',
+      message: `Body has ${bodyLength} visible character(s); at least ${rules.minBodyCharacters} required`,
+      file: label,
+      field: 'sections',
+      line: null,
+    }));
+  }
+
+  // 5. Extracted links must be safe (links.ts already filtered malformed ones).
+  for (const [index, link] of links.entries()) {
+    const url = link.url.trim();
+    if (!url || /^(javascript|data|vbscript|file):/i.test(url)) {
+      add(issues, createIssue({
+        code: 'UNSAFE_LINK',
+        message: `Unsafe link URL "${url}"`,
+        file: label,
+        field: `links[${index}].url`,
+        line: null,
+      }));
+    }
+  }
+
+  const slug = metadata.period && subject && metadata.source.label
+    ? documentSlug(metadata.period, subject, metadata.source.label)
+    : null;
+
+  if (options.throwOnError === true && issues.length > 0) {
+    throw issueToError(issues[0], label);
+  }
+  return { ok: issues.length === 0, issues, slug };
+}
