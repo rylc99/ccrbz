@@ -152,6 +152,16 @@ export function loadConfig(
       ? readBoolean(env.CORPUS_VERIFY, 'verify')
       : DEFAULT_CONFIG.verify;
 
+  const indexDirRaw = overrides.indexDir ?? env.CORPUS_INDEX_DIR ?? DEFAULT_CONFIG.indexDir;
+  const indexDir = typeof indexDirRaw === 'string' && indexDirRaw.trim()
+    ? indexDirRaw.trim()
+    : (() => { throw new ConfigError('indexDir must be a non-empty string', 'indexDir'); })();
+  if (indexDir === '.' || indexDir === '..' || /[\\/]/.test(indexDir)) {
+    throw new ConfigError('indexDir must be a single directory name', 'indexDir');
+  }
+  const source = overrides.source ?? env.CORPUS_SOURCE ?? null;
+  const sourceFilter = source === null || source === '' || source === 'all' ? null : source.trim();
+
   return {
     root,
     contentRoot,
