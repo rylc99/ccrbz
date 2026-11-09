@@ -50,3 +50,32 @@ export interface IndexResult {
 }
 
 export const DEFAULT_CATALOG_DIR = 'index';
+
+export async function readCatalog(catalogPath: string): Promise<CatalogIndex> {
+  const raw = await readFile(resolve(catalogPath), 'utf8');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(`Invalid catalog JSON: ${(error as Error).message}`);
+  }
+  return assertCatalog(parsed);
+}
+
+export async function writeCatalogIndex(index: CatalogIndex, catalogPath: string): Promise<void> {
+  const absolute = resolve(catalogPath);
+  await mkdir(dirname(absolute), { recursive: true });
+  await writeFile(absolute, `${JSON.stringify(index, null, 2)}\n`, 'utf8');
+}
+
+export async function writeCatalogReport(report: CatalogReport, reportPath: string): Promise<void> {
+  const absolute = resolve(reportPath);
+  await mkdir(dirname(absolute), { recursive: true });
+  await writeFile(absolute, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+}
+
+/**
+ * Build the catalog index and report from a manifest and its markdown files.
+ * Throws when a manifest file is missing, unreadable, or fails content schema
+ * validation; never silently skips corrupt documents.
+ */
