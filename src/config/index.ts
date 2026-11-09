@@ -34,6 +34,10 @@ export interface WorkbenchConfig {
   verify: boolean;
   /** Optional ISO timestamp for deterministic manifest generation. */
   generatedAt: string | null;
+  /** Directory under contentRoot holding catalog index files. */
+  indexDir: string;
+  /** Optional source partition filter for catalog indexing. */
+  source: string | null;
 }
 
 export type ConfigOverrides = Partial<Omit<WorkbenchConfig, 'manifestPath'>> & {
