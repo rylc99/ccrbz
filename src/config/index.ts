@@ -172,5 +172,7 @@ export function loadConfig(
     copy: copyRaw,
     verify: verifyRaw,
     generatedAt,
+    indexDir,
+    source: sourceFilter,
   };
 }
