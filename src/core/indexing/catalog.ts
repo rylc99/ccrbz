@@ -54,3 +54,44 @@ export interface CatalogEntry {
   /** Number of extracted links. */
   linkCount: number;
 }
+
+export interface CatalogSummary {
+  total: number;
+  eligible: number;
+  rejected: number;
+  quarantined: number;
+  duplicates: number;
+  byCategory: Record<string, number>;
+  byRiskLevel: Record<string, number>;
+  bySource: Record<string, number>;
+  byYear: Record<string, number>;
+  byChannelCategory: Record<string, number>;
+  topTags: { tag: string; count: number }[];
+}
+
+export interface CatalogReport {
+  schemaVersion: typeof CATALOG_SCHEMA_VERSION;
+  taxonomyVersion: typeof TAXONOMY_VERSION;
+  generatedAt: string;
+  contentRoot: string;
+  counts: CatalogSummary;
+  promotedIds: string[];
+  duplicateGroups: string[][];
+  flagsByCode: Record<string, number>;
+}
+
+export interface CatalogIndex {
+  schemaVersion: typeof CATALOG_SCHEMA_VERSION;
+  taxonomyVersion: typeof TAXONOMY_VERSION;
+  generatedAt: string;
+  contentRoot: string;
+  entries: CatalogEntry[];
+  summary: CatalogSummary;
+}
+
+export class CatalogError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'CatalogError';
+  }
+}
