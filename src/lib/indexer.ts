@@ -79,3 +79,129 @@ export async function writeCatalogReport(report: CatalogReport, reportPath: stri
  * Throws when a manifest file is missing, unreadable, or fails content schema
  * validation; never silently skips corrupt documents.
  */
+export async function buildCatalog(
+  manifest: CorpusManifest,
+  contentRoot: string,
+  options: IndexOptions = {},
+): Promise<{ index: CatalogIndex; report: CatalogReport }> {
+  const logger = options.logger ?? silentLogger;
+  const absoluteContentRoot = resolve(contentRoot);
+  const generatedAt = options.generatedAt ?? new Date().toISOString();
+  const sourceFilter = options.source;
+  const selected = sourceFilter
+    ? manifest.files.filter((entry) => entry.source === sourceFilter)
+    : manifest.files;
+
+  const parsedDocuments: {
+    manifestEntry: CorpusManifest['files'][number];
+    content: ReturnType<typeof parseMarkdownDocument>;
+    checksum: string;
+    fingerprint: string;
+  }[] = [];
+
+  for (const manifestEntry of selected) {
+    const absolute = join(absoluteContentRoot, manifestEntry.path);
+    let raw: Buffer;
+    try {
+      raw = await readFile(absolute);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === 'ENOENT') {
+        throw new Error(`Missing corpus document referenced by manifest: ${manifestEntry.path}`);
+      }
+      throw error;
+    }
+    const checksum = contentSha256(raw);
+    if (checksum !== manifestEntry.sha256 || raw.byteLength !== manifestEntry.bytes) {
+      throw new Error(`Checksum mismatch for ${manifestEntry.path}: manifest ${manifestEntry.sha256}, actual ${checksum}`);
+    }
+    const filename = manifestEntry.path.split('/').pop() ?? manifestEntry.path;
+    const content = parseMarkdownDocument(raw, filename, { path: manifestEntry.path });
+    assertParsedContent(content);
+    const body = visibleBodyText(content);
+    parsedDocuments.push({
+      manifestEntry,
+      content,
+      checksum,
+      fingerprint: bodyFingerprint(body),
+    });
+    logger.debug('parsed corpus document', { id: content.id, path: manifestEntry.path });
+  }
+
+  const dedup = detectDuplicates(parsedDocuments.map((doc) => ({
+    id: doc.content.id,
+    checksum: doc.checksum,
+    fingerprint: doc.fingerprint,
+  })));
+
+  const slugs = assignUniqueSlugs(parsedDocuments.map((doc) => ({
+    id: doc.content.id,
+    title: doc.content.metadata.title.subject,
+    source: doc.content.metadata.source.label,
+    year: doc.content.metadata.period,
+  })));
+
+  const entries: CatalogEntry[] = parsedDocuments.map((doc) => {
+    const { content, manifestEntry, checksum, fingerprint } = doc;
+    const body = visibleBodyText(content);
+    const title = content.metadata.title.subject;
+    const category = classifyCategory(title, body);
+    const tags = extractTags(title, body);
+    const canonicalId = dedup.canonicalById.get(content.id) ?? content.id;
+    const duplicateOf = canonicalId === content.id ? null : canonicalId;
+    const quality = assessQuality(content, {
+      ...options.quality,
+      checksum,
+      duplicateOf,
+    });
+    const channelInfo = classifyChannel(content.metadata.channel.label);
+
+    return {
+      id: content.id,
+      slug: slugs.get(content.id) ?? content.id,
+      path: manifestEntry.path,
+      sourceFile: content.sourceFile,
+      source: content.metadata.source.label,
+      year: content.metadata.period,
+      title,
+      channel: content.metadata.channel.label,
+      channelCategory: channelInfo.category,
+      category: category.id,
+      matchedCategories: category.matched,
+      tags,
+      checksum,
+      fingerprint,
+      duplicateOf,
+      riskLevel: quality.riskLevel,
+      flags: quality.flags,
+      validationStatus: quality.validationStatus,
+      eligible: quality.eligible,
+      qualityScore: quality.qualityScore,
+      characters: content.stats.characters,
+      linkCount: content.stats.linkCount,
+    };
+  });
+
+  // Canonical ordering: year, source, path, then id.
+  entries.sort((a, b) =>
+    compareStrings(a.year, b.year) ||
+    compareStrings(a.source, b.source) ||
+    compareStrings(a.path, b.path) ||
+    compareStrings(a.id, b.id),
+  );
+
+  const summary = buildCatalogSummary(entries);
+  const index: CatalogIndex = {
+    schemaVersion: CATALOG_SCHEMA_VERSION,
+    taxonomyVersion: TAXONOMY_VERSION,
+    generatedAt,
+    contentRoot: 'content',
+    entries,
+    summary,
+  };
+  assertCatalog(index);
+
+  const report = buildCatalogReport(entries, dedup.groups, generatedAt, 'content');
+  logger.info('catalog built', { total: entries.length, eligible: summary.eligible, duplicates: summary.duplicates });
+  return { index, report };
+}
