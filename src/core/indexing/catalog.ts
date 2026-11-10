@@ -95,3 +95,41 @@ export class CatalogError extends Error {
     this.name = 'CatalogError';
   }
 }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function countMap(values: readonly string[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const value of values) counts[value] = (counts[value] ?? 0) + 1;
+  const ordered: Record<string, number> = {};
+  for (const key of sortedKeys(counts)) ordered[key] = counts[key];
+  return ordered;
+}
+
+export function buildCatalogSummary(entries: readonly CatalogEntry[]): CatalogSummary {
+  const tagCounts: Record<string, number> = {};
+  for (const entry of entries) {
+    for (const tag of entry.tags) tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
+  }
+  const topTags = sortedKeys(tagCounts)
+    .map((tag) => ({ tag, count: tagCounts[tag] }))
+    .sort((a, b) => b.count - a.count || compareStrings(a.tag, b.tag))
+    .slice(0, 20);
+
+  return {
+    total: entries.length,
+    eligible: entries.filter((entry) => entry.eligible).length,
+    rejected: entries.filter((entry) => entry.validationStatus === 'rejected').length,
+    quarantined: entries.filter((entry) => entry.validationStatus === 'quarantined').length,
+    duplicates: entries.filter((entry) => entry.duplicateOf !== null).length,
+    byCategory: countMap(entries.map((entry) => entry.category)),
+    byRiskLevel: countMap(entries.map((entry) => entry.riskLevel)),
+    bySource: countMap(entries.map((entry) => entry.source)),
+    byYear: countMap(entries.map((entry) => entry.year)),
+    byChannelCategory: countMap(entries.map((entry) => entry.channelCategory)),
+    topTags,
+  };
+}
+
