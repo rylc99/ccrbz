@@ -133,3 +133,28 @@ export function buildCatalogSummary(entries: readonly CatalogEntry[]): CatalogSu
   };
 }
 
+export function buildCatalogReport(
+  entries: readonly CatalogEntry[],
+  duplicateGroups: string[][] = [],
+  generatedAt: string = new Date().toISOString(),
+  contentRoot = 'content',
+): CatalogReport {
+  const flagCounts: Record<string, number> = {};
+  for (const entry of entries) {
+    for (const flag of entry.flags) flagCounts[flag.code] = (flagCounts[flag.code] ?? 0) + 1;
+  }
+  const flagsByCode: Record<string, number> = {};
+  for (const code of sortedKeys(flagCounts)) flagsByCode[code] = flagCounts[code];
+
+  return {
+    schemaVersion: CATALOG_SCHEMA_VERSION,
+    taxonomyVersion: TAXONOMY_VERSION,
+    generatedAt,
+    contentRoot,
+    counts: buildCatalogSummary(entries),
+    promotedIds: entries.filter((entry) => entry.eligible).map((entry) => entry.id).sort(compareStrings),
+    duplicateGroups: duplicateGroups.map((group) => [...group].sort(compareStrings)),
+    flagsByCode,
+  };
+}
+
