@@ -205,3 +205,19 @@ export async function buildCatalog(
   logger.info('catalog built', { total: entries.length, eligible: summary.eligible, duplicates: summary.duplicates });
   return { index, report };
 }
+
+/** Build, validate and persist the catalog index and report under `<contentRoot>/index/`. */
+export async function runIndexer(
+  contentRoot: string,
+  manifestPath: string,
+  options: IndexOptions = {},
+): Promise<IndexResult> {
+  const manifest = await readManifest(manifestPath);
+  const { index, report } = await buildCatalog(manifest, contentRoot, options);
+  const indexDir = join(resolve(contentRoot), DEFAULT_CATALOG_DIR);
+  const catalogPath = join(indexDir, 'catalog.json');
+  const reportPath = join(indexDir, 'report.json');
+  await writeCatalogIndex(index, catalogPath);
+  await writeCatalogReport(report, reportPath);
+  return { index, report, catalogPath, reportPath };
+}
