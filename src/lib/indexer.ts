@@ -221,3 +221,41 @@ export async function runIndexer(
   await writeCatalogReport(report, reportPath);
   return { index, report, catalogPath, reportPath };
 }
+
+/** Verify a persisted catalog against its manifest and entries. */
+export async function verifyCatalog(
+  contentRoot: string,
+  manifestPath: string,
+  options: IndexOptions = {},
+): Promise<{ ok: boolean; checked: number; errors: string[] }> {
+  const errors: string[] = [];
+  const manifest = await readManifest(manifestPath);
+  const catalogPath = join(resolve(contentRoot), DEFAULT_CATALOG_DIR, 'catalog.json');
+  const existing = await readCatalog(catalogPath);
+  const expected = await buildCatalog(manifest, contentRoot, {
+    generatedAt: existing.generatedAt,
+    ...options,
+  });
+
+  if (existing.entries.length !== expected.index.entries.length) {
+    errors.push(`Entry count mismatch: ${existing.entries.length} != ${expected.index.entries.length}`);
+  }
+  const byId = new Map(existing.entries.map((entry) => [entry.id, entry]));
+  for (const want of expected.index.entries) {
+    const got = byId.get(want.id);
+    if (!got) {
+      errors.push(`Missing catalog entry: ${want.id}`);
+      continue;
+    }
+    if (got.checksum !== want.checksum || got.slug !== want.slug || got.category !== want.category ||
+        got.validationStatus !== want.validationStatus || got.duplicateOf !== want.duplicateOf ||
+        got.riskLevel !== want.riskLevel || got.tags.join(',') !== want.tags.join(',')) {
+      errors.push(`Catalog entry drift: ${want.id}`);
+    }
+  }
+  const expectedSources = sortedKeys(expected.index.summary.bySource);
+  for (const source of expectedSources) {
+    if (!(source in existing.summary.bySource)) errors.push(`Missing source partition in summary: ${source}`);
+  }
+  return { ok: errors.length === 0, checked: expected.index.entries.length, errors: errors.sort(compareStrings) };
+}
