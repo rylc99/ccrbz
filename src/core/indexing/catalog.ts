@@ -158,3 +158,84 @@ export function buildCatalogReport(
   };
 }
 
+export function assertCatalog(value: unknown): CatalogIndex {
+  if (!isRecord(value)) throw new CatalogError('Catalog must be a JSON object');
+  if (value.schemaVersion !== CATALOG_SCHEMA_VERSION) {
+    throw new CatalogError(`Unsupported catalog schemaVersion: ${String(value.schemaVersion)}`);
+  }
+  if (value.taxonomyVersion !== TAXONOMY_VERSION) {
+    throw new CatalogError(`Unsupported taxonomyVersion: ${String(value.taxonomyVersion)}`);
+  }
+  if (typeof value.generatedAt !== 'string' || Number.isNaN(Date.parse(value.generatedAt))) {
+    throw new CatalogError('Catalog generatedAt must be an ISO date string');
+  }
+  if (typeof value.contentRoot !== 'string' || !value.contentRoot) {
+    throw new CatalogError('Catalog contentRoot must be a non-empty string');
+  }
+  if (!Array.isArray(value.entries)) throw new CatalogError('Catalog entries must be an array');
+
+  const seenIds = new Set<string>();
+  const seenSlugs = new Set<string>();
+  const seenPaths = new Set<string>();
+  const categories = new Set<string>(CATEGORY_IDS);
+  const risks = new Set<string>(RISK_LEVELS);
+  const statuses = new Set<string>(VALIDATION_STATUSES);
+
+  for (const [index, raw] of value.entries.entries()) {
+    if (!isRecord(raw)) throw new CatalogError(`entries[${index}] must be an object`);
+    for (const key of [
+      'id', 'slug', 'path', 'sourceFile', 'source', 'year', 'title', 'channel',
+      'channelCategory', 'fingerprint', 'riskLevel', 'validationStatus',
+    ]) {
+      if (typeof raw[key] !== 'string' || !(raw[key] as string).length) {
+        throw new CatalogError(`entries[${index}].${key} must be a non-empty string`);
+      }
+    }
+    if (seenIds.has(raw.id as string) || seenSlugs.has(raw.slug as string) || seenPaths.has(raw.path as string)) {
+      throw new CatalogError(`Duplicate catalog id, slug or path: ${String(raw.id)}`);
+    }
+    seenIds.add(raw.id as string);
+    seenSlugs.add(raw.slug as string);
+    seenPaths.add(raw.path as string);
+
+    if (!/^\d{4}$/.test(raw.year as string)) throw new CatalogError(`entries[${index}].year must be a four-digit year`);
+    if (!/^[a-z0-9-]+$/.test(raw.slug as string)) throw new CatalogError(`entries[${index}].slug must be an ASCII slug`);
+    if (!isSha256Hex(raw.checksum)) throw new CatalogError(`entries[${index}].checksum must be a SHA-256 hex digest`);
+    if (!/^[0-9a-f]{16}$/.test(raw.fingerprint as string)) {
+      throw new CatalogError(`entries[${index}].fingerprint must be a 16-hex digest`);
+    }
+    assertCategoryId(raw.category);
+    if (!categories.has(raw.category)) throw new CatalogError(`entries[${index}].category is invalid`);
+    if (!Array.isArray(raw.matchedCategories) || !raw.matchedCategories.every((c) => typeof c === 'string' && categories.has(c))) {
+      throw new CatalogError(`entries[${index}].matchedCategories is invalid`);
+    }
+    if (!Array.isArray(raw.tags) || !raw.tags.every((t) => typeof t === 'string' && /^[a-z0-9-]+$/.test(t))) {
+      throw new CatalogError(`entries[${index}].tags is invalid`);
+    }
+    if (!risks.has(raw.riskLevel as string)) throw new CatalogError(`entries[${index}].riskLevel is invalid`);
+    if (!statuses.has(raw.validationStatus as string)) throw new CatalogError(`entries[${index}].validationStatus is invalid`);
+    if (typeof raw.eligible !== 'boolean') throw new CatalogError(`entries[${index}].eligible must be a boolean`);
+    if (typeof raw.qualityScore !== 'number' || raw.qualityScore < 0 || raw.qualityScore > 100) {
+      throw new CatalogError(`entries[${index}].qualityScore must be within [0, 100]`);
+    }
+    if (raw.duplicateOf !== null && typeof raw.duplicateOf !== 'string') {
+      throw new CatalogError(`entries[${index}].duplicateOf must be a string or null`);
+    }
+    if (!Array.isArray(raw.flags) || !raw.flags.every((flag) =>
+      isRecord(flag) && typeof flag.code === 'string' && typeof flag.detail === 'string' &&
+      typeof flag.severity === 'string' && typeof flag.category === 'string')) {
+      throw new CatalogError(`entries[${index}].flags is invalid`);
+    }
+    for (const key of ['characters', 'linkCount']) {
+      if (typeof raw[key] !== 'number' || !Number.isInteger(raw[key]) || (raw[key] as number) < 0) {
+        throw new CatalogError(`entries[${index}].${key} must be a non-negative integer`);
+      }
+    }
+  }
+
+  if (!isRecord(value.summary)) throw new CatalogError('Catalog summary must be an object');
+  if (value.summary.total !== value.entries.length) {
+    throw new CatalogError('Catalog summary.total does not match entries.length');
+  }
+  return value as unknown as CatalogIndex;
+}
