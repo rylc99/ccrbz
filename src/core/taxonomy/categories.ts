@@ -108,3 +108,33 @@ export function assertCategoryId(value: unknown): asserts value is CategoryId {
   }
 }
 
+export function findCategoryDefinition(id: CategoryId): CategoryDefinition {
+  const found = CATEGORY_DEFINITIONS.find((definition) => definition.id === id);
+  if (!found) throw new TaxonomyError(`Missing category definition: ${id}`);
+  return found;
+}
+
+export interface CategoryMatch {
+  id: CategoryId;
+  /** All matched category ids in priority order; empty when falling back to `general`. */
+  matched: CategoryId[];
+}
+
+/**
+ * Classify a document using title matches first, then body matches.
+ * Returns the highest-priority matched category plus every matched id.
+ */
+export function classifyCategory(title: string, body = ''): CategoryMatch {
+  const safeTitle = typeof title === 'string' ? title : '';
+  const safeBody = typeof body === 'string' ? body : '';
+  const matched: CategoryId[] = [];
+
+  for (const definition of CATEGORY_DEFINITIONS) {
+    if (definition.id === 'general') continue;
+    const hit = definition.titlePatterns.some((pattern) => pattern.test(safeTitle)) ||
+      definition.bodyPatterns.some((pattern) => pattern.test(safeBody));
+    if (hit) matched.push(definition.id);
+  }
+
+  return { id: matched[0] ?? 'general', matched };
+}
