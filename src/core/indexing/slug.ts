@@ -39,3 +39,28 @@ export function slugify(title: string, source = '', year = ''): string {
   const prefix = ascii ? `${ascii.slice(0, MAX_SLUG_LENGTH - HASH_HEX_LENGTH - 1)}-` : '';
   return `${prefix}${digest}`;
 }
+
+/**
+ * Resolve slug collisions deterministically by appending `-2`, `-3`, ...
+ * in ascending input order. The first occurrence keeps the base slug.
+ */
+export function assignUniqueSlugs(
+  items: readonly { id: string; title: string; source: string; year: string }[],
+): Map<string, string> {
+  const ordered = [...items].sort((a, b) => compareStrings(a.id, b.id));
+  const used = new Set<string>();
+  const result = new Map<string, string>();
+
+  for (const item of ordered) {
+    const base = slugify(item.title, item.source, item.year);
+    let candidate = base;
+    let suffix = 2;
+    while (used.has(candidate)) {
+      candidate = `${base}-${suffix}`;
+      suffix += 1;
+    }
+    used.add(candidate);
+    result.set(item.id, candidate);
+  }
+  return result;
+}
