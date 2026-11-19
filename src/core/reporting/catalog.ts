@@ -38,3 +38,11 @@ export function formatCatalogReport(report: CatalogReport): string {
   }
   return lines.join('\n');
 }
+
+export function formatCatalogIndex(index: CatalogIndex): string {
+  return [
+    `Catalog index (schema ${index.schemaVersion}, taxonomy ${index.taxonomyVersion})`,
+    `Generated at: ${index.generatedAt}`,
+    formatCatalogSummary(index.summary),
+  ].join('\n');
+}
