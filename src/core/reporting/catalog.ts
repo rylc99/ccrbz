@@ -10,3 +10,19 @@ function formatCountMap(label: string, counts: Record<string, number>): string[]
   for (const key of sortedKeys(counts)) lines.push(`  ${key}: ${counts[key]}`);
   return lines;
 }
+
+export function formatCatalogSummary(summary: CatalogSummary): string {
+  const lines = [
+    `Catalog entries: ${summary.total}`,
+    `  eligible: ${summary.eligible}`,
+    `  rejected: ${summary.rejected}`,
+    `  quarantined: ${summary.quarantined}`,
+    `  duplicates: ${summary.duplicates}`,
+    ...formatCountMap('By category', summary.byCategory),
+    ...formatCountMap('By risk level', summary.byRiskLevel),
+    ...formatCountMap('By year', summary.byYear),
+    'Top tags:',
+    ...summary.topTags.map(({ tag, count }) => `  ${tag}: ${count}`),
+  ];
+  return lines.join('\n');
+}
