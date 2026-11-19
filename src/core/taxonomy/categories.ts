@@ -92,3 +92,19 @@ export const CATEGORY_DEFINITIONS: readonly CategoryDefinition[] = [
     bodyPatterns: [],
   },
 ];
+
+const CATEGORY_SET = new Set<string>(CATEGORY_IDS);
+
+export class TaxonomyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TaxonomyError';
+  }
+}
+
+export function assertCategoryId(value: unknown): asserts value is CategoryId {
+  if (typeof value !== 'string' || !CATEGORY_SET.has(value)) {
+    throw new TaxonomyError(`Unknown category id: ${String(value)}`);
+  }
+}
+
