@@ -30,3 +30,9 @@ export interface CategoryDefinition {
   /** Match against the normalized visible body text. */
   bodyPatterns: readonly RegExp[];
 }
+
+/**
+ * Ordered by descending specificity: a document promising guaranteed returns
+ * through a mentor is classified as `mentor-recovery` before a generic
+ * gambling keyword can claim it.
+ */
