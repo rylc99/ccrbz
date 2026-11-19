@@ -26,3 +26,15 @@ export function formatCatalogSummary(summary: CatalogSummary): string {
   ];
   return lines.join('\n');
 }
+
+export function formatCatalogReport(report: CatalogReport): string {
+  const lines = [
+    `Catalog report (${report.generatedAt}): ${report.counts.total} entries, ${report.counts.eligible} promoted`,
+    ...formatCountMap('Flags by code', report.flagsByCode),
+    `Duplicate groups: ${report.duplicateGroups.length}`,
+  ];
+  for (const group of report.duplicateGroups) {
+    lines.push(`  ${[...group].sort(compareStrings).join(', ')}`);
+  }
+  return lines.join('\n');
+}
