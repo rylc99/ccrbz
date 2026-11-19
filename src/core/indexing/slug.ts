@@ -21,3 +21,21 @@ export function slugHash(input: string): string {
   return hash.toString(16).padStart(8, '0').slice(0, HASH_HEX_LENGTH - 2);
 }
 
+export function slugify(title: string, source = '', year = ''): string {
+  const safeTitle = typeof title === 'string' ? title : '';
+  const safeSource = typeof source === 'string' ? source : '';
+  const safeYear = typeof year === 'string' ? year : '';
+
+  const ascii = safeTitle
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .split('-')
+    .filter(Boolean)
+    .slice(0, 4)
+    .join('-');
+
+  const digest = slugHash(`${safeYear}\u0000${safeTitle}\u0000${safeSource}`);
+  const prefix = ascii ? `${ascii.slice(0, MAX_SLUG_LENGTH - HASH_HEX_LENGTH - 1)}-` : '';
+  return `${prefix}${digest}`;
+}
