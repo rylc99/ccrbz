@@ -31,3 +31,9 @@ export const TAG_RULES: readonly TagRule[] = [
   { id: 'editorial', label: '资讯栏目', pattern: /榜单|速览|全览|要闻|科普|专栏|百科|秒懂/ },
   { id: 'obfuscated-link', label: '混淆链接', pattern: /[\u0300-\u036f\u2060-\u206f]/ },
 ];
+
+const TAG_ID_SET = new Set(TAG_RULES.map((rule) => rule.id));
+
+export function isKnownTag(value: string): boolean {
+  return TAG_ID_SET.has(value);
+}
