@@ -37,3 +37,13 @@ const TAG_ID_SET = new Set(TAG_RULES.map((rule) => rule.id));
 export function isKnownTag(value: string): boolean {
   return TAG_ID_SET.has(value);
 }
+
+/** Extract sorted, unique tag ids from the normalized title and body text. */
+export function extractTags(title: string, body = ''): string[] {
+  const text = `${typeof title === 'string' ? title : ''}\n${typeof body === 'string' ? body : ''}`;
+  const tags: string[] = [];
+  for (const rule of TAG_RULES) {
+    if (rule.pattern.test(text)) tags.push(rule.id);
+  }
+  return tags.sort();
+}
