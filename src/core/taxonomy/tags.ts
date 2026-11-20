@@ -47,3 +47,9 @@ export function extractTags(title: string, body = ''): string[] {
   }
   return tags.sort();
 }
+
+/** Human-readable labels for a list of tag ids (unknown ids pass through). */
+export function tagLabels(tags: readonly string[]): string[] {
+  const byId = new Map(TAG_RULES.map((rule) => [rule.id, rule.label]));
+  return tags.map((tag) => byId.get(tag) ?? tag);
+}
