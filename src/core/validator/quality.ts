@@ -39,3 +39,36 @@ export interface QualityAssessment {
   /** Normalized content digest used for deduplication. */
   fingerprint: string;
 }
+
+export interface QualityRuleOptions {
+  /** Minimum visible characters required to avoid the `too_short` flag. */
+  minCharacters?: number;
+  /** Maximum replacement characters tolerated before flagging encoding issues. */
+  maxReplacementChars?: number;
+  /** Override for the canonical content SHA-256 (used when raw bytes are available). */
+  checksum?: string;
+  /** Id of the canonical entry when this entry is a duplicate, set by the indexer. */
+  duplicateOf?: string | null;
+}
+
+const GUARANTEE_PATTERN = /必中|稳赚|包赔|包赚|稳赢|胜率\s*98%|两期必中|三期必中|五期必中|无需本金|月入过万|轻松上岸/;
+const GAMBLING_PATTERN = /彩票|快.?3|大小单双|大小双单|投注|倍投|赔率|玩彩|购彩|大发|飞艇|棋牌/;
+const CONTACT_PATTERN = /QQ群|导师QQ|微信|微聊好友|一对一为您服务|联系方式|加.{0,4}老师/;
+const PROMO_URL_PATTERN = /https?:\/\/\S+|www\.\S+|\S+\.(?:cc|vip|com|net|top|xyz)\b/i;
+const DEPOSIT_PATTERN = /首存|存款\d+送|返利|返佣|充值最高/;
+const OBFUSCATED_PATTERN = /[\u0300-\u036f\u2060-\u206f]/;
+const BOILERPLATE_PATTERN = /导师带赚|轻松上岸|首存即送|全网最高赔率/;
+
+const SEVERITY_RANK: Record<QualityFlag['severity'], number> = {
+  low: 1,
+  medium: 2,
+  high: 3,
+  critical: 4,
+};
+
+const RISK_LEVEL_BY_SEVERITY: Record<QualityFlag['severity'], RiskLevel> = {
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  critical: 'critical',
+};
