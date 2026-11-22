@@ -97,3 +97,84 @@ function contentSha256FromText(text: string): string {
  * Evaluate a parsed document against quality and compliance rules.
  * Errors in input shape are rejected explicitly instead of silently passing.
  */
+export function assessQuality(content: ParsedContent, options: QualityRuleOptions = {}): QualityAssessment {
+  if (!content || typeof content !== 'object' || !content.stats || !Array.isArray(content.sections)) {
+    throw new TypeError('assessQuality requires a parsed content object');
+  }
+  const minCharacters = options.minCharacters ?? 120;
+  const maxReplacementChars = options.maxReplacementChars ?? 0;
+  const title = `${content.metadata.title.raw} ${content.metadata.title.subject}`;
+  const body = visibleBodyText(content);
+  const combined = `${title}\n${body}`;
+  const flags: QualityFlag[] = [];
+
+  const add = (code: string, severity: QualityFlag['severity'], category: QualityFlag['category'], detail: string) => {
+    flags.push({ code, severity, category, detail });
+  };
+
+  if (GAMBLING_PATTERN.test(combined)) {
+    add('gambling_content', 'critical', 'compliance', 'Document promotes lottery or betting topics');
+  }
+  if (GUARANTEE_PATTERN.test(combined)) {
+    add('guaranteed_returns', 'critical', 'compliance', 'Document claims guaranteed wins or risk-free returns');
+  }
+  if (CONTACT_PATTERN.test(combined)) {
+    add('mentor_solicitation', 'high', 'compliance', 'Document solicits contact with mentors or agents');
+  }
+  if (DEPOSIT_PATTERN.test(combined)) {
+    add('deposit_incentive', 'high', 'compliance', 'Document advertises deposit bonuses or rebates');
+  }
+  if (PROMO_URL_PATTERN.test(combined)) {
+    add('promotional_url', 'high', 'compliance', 'Document contains promotional links or domains');
+  }
+  if (OBFUSCATED_PATTERN.test(combined) || content.stats.removedFormatChars > 0) {
+    add('obfuscated_text', 'medium', 'compliance', 'Document uses Unicode combining or format characters to evade filters');
+  }
+  if (classifyChannel(content.metadata.channel.label).category === 'other' && !content.metadata.channel.label) {
+    add('unknown_channel', 'low', 'quality', 'No channel prefix could be parsed from the title');
+  }
+  if (content.stats.characters < minCharacters) {
+    add('too_short', 'medium', 'quality', `Visible text is shorter than ${minCharacters} characters`);
+  }
+  if (content.stats.replacementChars > maxReplacementChars) {
+    add('encoding_replacement', 'medium', 'integrity', 'UTF-8 decoding produced replacement characters');
+  }
+  if (BOILERPLATE_PATTERN.test(body)) {
+    add('boilerplate', 'low', 'quality', 'Body repeats common promotional boilerplate');
+  }
+  const checksumFlag = checkChecksum(content, options.checksum);
+  if (checksumFlag) flags.push(checksumFlag);
+  if (options.duplicateOf) {
+    add('duplicate', 'medium', 'quality', `Near-duplicate of ${options.duplicateOf}`);
+  }
+
+  flags.sort((a, b) =>
+    (a.code < b.code ? -1 : a.code > b.code ? 1 : 0),
+  );
+
+  const riskLevel: RiskLevel = flags.reduce<RiskLevel>((worst, flag) => {
+    const current = SEVERITY_RANK[flag.severity];
+    const best = worst === 'none' ? 0 : SEVERITY_RANK[worst];
+    return current > best ? RISK_LEVEL_BY_SEVERITY[flag.severity] : worst;
+  }, 'none');
+
+  const penalty = flags.reduce((sum, flag) => sum + SEVERITY_RANK[flag.severity] * 10, 0);
+  const qualityScore = Math.max(0, 100 - penalty);
+
+  const blocked = flags.some((flag) => flag.category === 'compliance' && flag.severity === 'critical') ||
+    flags.some((flag) => flag.code === 'duplicate' || flag.code === 'invalid_checksum' || flag.code === 'encoding_replacement');
+  const eligible = !blocked;
+  const validationStatus: ValidationStatus = blocked
+    ? (flags.some((flag) => flag.category === 'compliance' && flag.severity === 'critical') ? 'rejected' : 'quarantined')
+    : 'approved';
+
+  return {
+    riskLevel,
+    flags,
+    eligible,
+    validationStatus,
+    qualityScore,
+    duplicateOf: options.duplicateOf ?? null,
+    fingerprint: sha256Hex(combined),
+  };
+}
