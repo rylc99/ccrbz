@@ -21,6 +21,8 @@ const VALUE_FLAGS = new Set([
   '--year',
   '--log-level',
   '--generated-at',
+  '--index-dir',
+  '--source',
 ]);
 
 const BOOLEAN_FLAGS = new Set(['--json', '--copy', '--verify']);
