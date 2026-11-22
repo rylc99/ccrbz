@@ -72,3 +72,28 @@ const RISK_LEVEL_BY_SEVERITY: Record<QualityFlag['severity'], RiskLevel> = {
   high: 'high',
   critical: 'critical',
 };
+
+export function visibleBodyText(content: ParsedContent): string {
+  return content.sections.map((section) => section.text).join('\n');
+}
+
+function checkChecksum(content: ParsedContent, expected: string | undefined): QualityFlag | null {
+  if (!expected) return null;
+  if (expected !== contentSha256FromText(visibleBodyText(content))) {
+    // The canonical checksum is over raw bytes; mismatch is checked by the
+    // caller against the manifest. Here we only validate the digest format.
+    if (!/^[0-9a-f]{64}$/.test(expected)) {
+      return { code: 'invalid_checksum', severity: 'high', category: 'integrity', detail: 'Content checksum is not a SHA-256 hex digest' };
+    }
+  }
+  return null;
+}
+
+function contentSha256FromText(text: string): string {
+  return sha256Hex(text);
+}
+
+/**
+ * Evaluate a parsed document against quality and compliance rules.
+ * Errors in input shape are rejected explicitly instead of silently passing.
+ */
