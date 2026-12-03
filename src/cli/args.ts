@@ -39,6 +39,7 @@ const VALUE_FLAGS = new Set([
   '--generated-at',
   '--index-dir',
   '--source',
+  '--file',
 ]);
 
 const BOOLEAN_FLAGS = new Set(['--json', '--copy', '--verify']);
