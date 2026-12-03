@@ -118,7 +118,14 @@ export function commandHelp(command: CommandName, scriptName = 'scripts/workbenc
 
 export function usageText(scriptName = 'scripts/workbench.mjs'): string {
   return [
-    `Usage: node ${scriptName} [options]`,
+    `Usage: node ${scriptName} <command> [options] [file]`,
+    '',
+    'Commands:',
+    ...COMMANDS.map((name) => `  ${name.padEnd(10)} ${COMMAND_DESCRIPTIONS[name]}`),
+    '',
+    'Aliases: check -> validate, scan -> inventory, catalog -> index, summary -> report',
+    '',
+    'Run `node scripts/workbench.mjs <command> --help` for command-specific examples.',
     '',
     'Options:',
     '  --root <dir>            Root directory containing corpus markdown files',
