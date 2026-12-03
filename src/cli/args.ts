@@ -88,7 +88,35 @@ export function resolveCommand(value: string): CommandName | null {
   return COMMAND_ALIASES[value] ?? null;
 }
 
-export function usageText(scriptName: string): string {
+export function commandHelp(command: CommandName, scriptName = 'scripts/workbench.mjs'): string {
+  const lines = [
+    `Usage: node ${scriptName} ${command} [options] [file]`,
+    '',
+    COMMAND_DESCRIPTIONS[command],
+    '',
+    'Examples:',
+    ...COMMAND_EXAMPLES[command].map((example) => `  ${example}`),
+    '',
+    'Common options:',
+    '  --root <dir>            Root directory containing corpus markdown files (default: .)',
+    '  --content-root <dir>    Directory holding migrated content (default: content)',
+    '  --manifest-path <file>  Manifest path (default: <content-root>/manifest.json)',
+    '  --year <YYYY|all>       Migration year filter (default: 2026)',
+    '  --file <name>           Single corpus filename to parse or validate',
+    '  --index-dir <name>      Catalog directory under contentRoot (default: index)',
+    '  --source <label|all>    Source partition filter for catalog indexing',
+    '  --log-level <level>     One of: silent, error, warn, info, debug',
+    '  --generated-at <iso>    ISO timestamp used in generated manifests and indexes',
+    '  --json                  Emit machine-readable JSON',
+    '  --dry-run               Compute results without writing, moving or deleting files',
+    '  --copy                  Copy instead of moving originals during migration',
+    '  --verify                Verify migrated files against the manifest',
+    '  --help, -h              Show this help text',
+  ];
+  return lines.join('\n');
+}
+
+export function usageText(scriptName = 'scripts/workbench.mjs'): string {
   return [
     `Usage: node ${scriptName} [options]`,
     '',
