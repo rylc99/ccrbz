@@ -165,6 +165,12 @@ export function loadConfig(
   const source = overrides.source ?? env.CORPUS_SOURCE ?? null;
   const sourceFilter = source === null || source === '' || source === 'all' ? null : source.trim();
 
+  const dryRunRaw = overrides.dryRun !== undefined
+    ? overrides.dryRun
+    : env.CORPUS_DRY_RUN !== undefined
+      ? readBoolean(env.CORPUS_DRY_RUN, 'dryRun')
+      : DEFAULT_CONFIG.dryRun;
+
   return {
     root,
     contentRoot,
