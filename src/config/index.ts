@@ -38,6 +38,8 @@ export interface WorkbenchConfig {
   indexDir: string;
   /** Optional source partition filter for catalog indexing. */
   source: string | null;
+  /** Preview state-changing operations without writing files. */
+  dryRun: boolean;
 }
 
 export type ConfigOverrides = Partial<Omit<WorkbenchConfig, 'manifestPath'>> & {
