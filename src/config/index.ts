@@ -183,5 +183,6 @@ export function loadConfig(
     generatedAt,
     indexDir,
     source: sourceFilter,
+    dryRun: dryRunRaw,
   };
 }
