@@ -10,6 +10,17 @@
 import { ConfigError, loadConfig, type WorkbenchConfig } from '../config/index.ts';
 import { LOG_LEVELS, type LogLevel } from '../core/logging/logger.ts';
 
+export const COMMANDS = ['parse', 'validate', 'index', 'report', 'inventory', 'migrate'] as const;
+export type CommandName = (typeof COMMANDS)[number];
+
+/** Legacy command aliases kept so existing scripts and muscle memory keep working. */
+const COMMAND_ALIASES: Record<string, CommandName> = {
+  scan: 'inventory',
+  check: 'validate',
+  catalog: 'index',
+  summary: 'report',
+};
+
 export interface CliParseResult {
   config: WorkbenchConfig;
   /** True when `--help` was requested; no config validation is attempted. */
