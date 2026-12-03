@@ -1,8 +1,10 @@
 /**
  * Unified CLI argument parsing for the workbench.
  *
- * Uses `loadConfig` so flags, environment variables and defaults follow one
- * precedence chain across every entry point.
+ * Every command shares one option grammar, one configuration precedence chain
+ * (`--flags` > `CORPUS_*` environment variables > defaults), and one help
+ * surface. Options may appear before or after the command name so that both
+ * `workbench parse --json <file>` and `workbench --json parse <file>` work.
  */
 
 import { ConfigError, loadConfig, type WorkbenchConfig } from '../config/index.ts';
