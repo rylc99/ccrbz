@@ -67,6 +67,7 @@ const DEFAULT_CONFIG: Omit<WorkbenchConfig, 'root' | 'contentRoot' | 'manifestPa
   generatedAt: null,
   indexDir: 'index',
   source: null,
+  dryRun: false,
 };
 
 function readBoolean(value: string, field: string): boolean {
