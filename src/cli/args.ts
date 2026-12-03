@@ -1,5 +1,5 @@
 /**
- * Shared CLI argument parsing for all workbench scripts.
+ * Unified CLI argument parsing for the workbench.
  *
  * Uses `loadConfig` so flags, environment variables and defaults follow one
  * precedence chain across every entry point.
