@@ -42,7 +42,51 @@ const VALUE_FLAGS = new Set([
   '--file',
 ]);
 
-const BOOLEAN_FLAGS = new Set(['--json', '--copy', '--verify']);
+const BOOLEAN_FLAGS = new Set(['--json', '--copy', '--verify', '--dry-run']);
+
+export const COMMAND_DESCRIPTIONS: Record<CommandName, string> = {
+  parse: 'Parse one corpus markdown document into normalized JSON',
+  validate: 'Validate document structure, links and duplicate slugs',
+  index: 'Build the deterministic catalog index and report',
+  report: 'Print a summary of the catalog, manifest or migration state',
+  inventory: 'Scan the root corpus and fingerprint valid markdown files',
+  migrate: 'Move or copy root corpus files into content/raw/<year>',
+};
+
+export const COMMAND_EXAMPLES: Record<CommandName, string[]> = {
+  parse: [
+    'node scripts/workbench.mjs parse "2026百度创建：导师一对一单回血联系方式--旗舰财经.md" --json',
+    'node scripts/workbench.mjs parse --file "2026标题--来源.md" --root ./corpus',
+  ],
+  validate: [
+    'node scripts/workbench.mjs validate --json',
+    'node scripts/workbench.mjs validate "2026标题--来源.md" --root ./corpus',
+  ],
+  index: [
+    'node scripts/workbench.mjs index --dry-run --json',
+    'node scripts/workbench.mjs index --source 财经 --index-dir index',
+  ],
+  report: [
+    'node scripts/workbench.mjs report',
+    'node scripts/workbench.mjs report --json --content-root ./content',
+  ],
+  inventory: [
+    'node scripts/workbench.mjs inventory --root . --json',
+  ],
+  migrate: [
+    'node scripts/workbench.mjs migrate --copy --dry-run',
+    'node scripts/workbench.mjs migrate --verify --json',
+  ],
+};
+
+export function isCommandName(value: string): value is CommandName {
+  return (COMMANDS as readonly string[]).includes(value);
+}
+
+export function resolveCommand(value: string): CommandName | null {
+  if (isCommandName(value)) return value;
+  return COMMAND_ALIASES[value] ?? null;
+}
 
 export function usageText(scriptName: string): string {
   return [
