@@ -24,7 +24,9 @@ const COMMAND_ALIASES: Record<string, CommandName> = {
 export interface CliParseResult {
   command: CommandName;
   config: WorkbenchConfig;
-  /** True when `--help` was requested; no config validation is attempted. */
+  /** Positional arguments, e.g. the document filename for `parse`/`validate`. */
+  positional: string[];
+  /** True when `--help` / `-h` was requested; no config validation is attempted. */
   help: boolean;
 }
 
