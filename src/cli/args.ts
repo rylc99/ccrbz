@@ -128,7 +128,7 @@ export function usageText(scriptName = 'scripts/workbench.mjs'): string {
     'Run `node scripts/workbench.mjs <command> --help` for command-specific examples.',
     '',
     'Options:',
-    '  --root <dir>            Root directory containing corpus markdown files',
+    '  --root <dir>            Root directory containing corpus markdown files (default: .)',
     '  --content-root <dir>    Directory holding migrated content (default: content)',
     '  --manifest-path <file>  Manifest file path (default: <content-root>/manifest.json)',
     '  --year <YYYY>           Migration year filter (default: 2026; "all" for every year)',
