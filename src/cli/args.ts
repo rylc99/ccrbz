@@ -136,7 +136,7 @@ export function usageText(scriptName = 'scripts/workbench.mjs'): string {
     '  --index-dir <name>      Catalog directory under contentRoot (default: index)',
     '  --source <label|all>    Source partition filter for catalog indexing',
     '  --log-level <level>     One of: silent, error, warn, info, debug',
-    '  --generated-at <iso>    ISO timestamp used in the manifest',
+    '  --generated-at <iso>    ISO timestamp used in the manifest and catalog',
     '  --json                  Emit machine-readable JSON',
     '  --copy                  Copy instead of moving originals',
     '  --verify                Verify migrated files against the manifest',
