@@ -138,6 +138,7 @@ export function usageText(scriptName = 'scripts/workbench.mjs'): string {
     '  --log-level <level>     One of: silent, error, warn, info, debug',
     '  --generated-at <iso>    ISO timestamp used in the manifest and catalog',
     '  --json                  Emit machine-readable JSON',
+    '  --dry-run               Preview actions without writing or moving files',
     '  --copy                  Copy instead of moving originals',
     '  --verify                Verify migrated files against the manifest',
     '  --help                  Show this help text',
