@@ -141,7 +141,7 @@ export function usageText(scriptName = 'scripts/workbench.mjs'): string {
     '  --dry-run               Preview actions without writing or moving files',
     '  --copy                  Copy instead of moving originals',
     '  --verify                Verify migrated files against the manifest',
-    '  --help                  Show this help text',
+    '  --help, -h              Show this help text',
     '',
     'Environment variables: CORPUS_ROOT, CORPUS_CONTENT_ROOT, CORPUS_MANIFEST_PATH,',
     '  CORPUS_MIGRATION_YEAR, CORPUS_LOG_LEVEL, CORPUS_GENERATED_AT,',
